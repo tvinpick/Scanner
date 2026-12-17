@@ -28,6 +28,15 @@ jobs:
         with:
           name: WatchInfo-${{ github.run_number }}
           path: WatchInfo-${{ github.run_number }}.apk
+      - name: Publish APK to builds branch
+        run: |
+          mkdir out && cp WatchInfo-${{ github.run_number }}.apk out/WatchInfo-latest.apk
+          cd out
+          git init -q -b builds
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "build ${{ github.run_number }}"
+          git add WatchInfo-latest.apk
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "APK build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds
       - if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
