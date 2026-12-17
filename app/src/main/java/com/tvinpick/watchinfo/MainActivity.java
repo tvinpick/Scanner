@@ -3,6 +3,7 @@ package com.tvinpick.watchinfo;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -12,6 +13,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -121,6 +123,24 @@ public class MainActivity extends Activity {
 
     /** Сохраняет в общую папку Download; если нельзя — в папку приложения на памяти часов. */
     private void savePublic() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Android 10+: общая папка Download доступна только через MediaStore
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (uri != null) {
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) throw new IOException("нет потока");
+                    out.write(report.getBytes(StandardCharsets.UTF_8));
+                    status("Сохранено: Download/" + fileName);
+                    return;
+                } catch (IOException e) {
+                    getContentResolver().delete(uri, null, null);
+                }
+            }
+        }
         File target = null;
         if (Build.VERSION.SDK_INT <= 28 && hasStoragePermission()) {
             File dl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
