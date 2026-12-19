@@ -55,7 +55,8 @@ final class Probe {
     private interface Part { void run() throws Exception; }
 
     String run() {
-        line("СКАН ДЛЯ ОБОЛОЧКИ — отчёт");
+        line("СКАН ДЛЯ ОБОЛОЧКИ — полный отчёт");
+        line("############ ЧАСТЬ 1: ДЛЯ ОБОЛОЧКИ ############");
         section("Общее", this::general);
         section("1. Оболочка и кнопка Home", this::home);
         section("2. Перехват кнопок через спец. возможности", this::accessibility);
@@ -69,6 +70,13 @@ final class Probe {
         section("10. Особые доступы", this::specialAccess);
         section("11. Кнопки пульта и устройства ввода", this::keys);
         section("12. Экран и память", this::screen);
+        line("");
+        line("############ ЧАСТЬ 2: ЖЕЛЕЗО И СИСТЕМА ############");
+        try {
+            sb.append(new Hardware(c).run());
+        } catch (Throwable e) {
+            line("!! Ошибка: " + e);
+        }
         line("");
         line("=== Конец отчёта ===");
         return sb.toString();
