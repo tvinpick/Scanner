@@ -12,3 +12,5 @@
 
 Сборка: workflow `.github/workflows/tvshell.yml`, APK и лог сборки — в ветке `builds-tv`.
 
+
+Сервис спец. возможностей убран: Google Play Защита блокирует установку APK с таким сервисом не из магазина.
