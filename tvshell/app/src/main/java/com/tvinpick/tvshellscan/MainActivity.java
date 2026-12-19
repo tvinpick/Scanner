@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         Button refresh = button("Обновить отчёт");
         Button save = button("Сохранить в Download");
-        Button access = button("Выбор оболочки");
+        Button access = button("Спец. возможности");
         homeBtn = button("");
         Button clear = button("Очистить журнал");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -95,8 +95,8 @@ public class MainActivity extends Activity {
 
         refresh.setOnClickListener(v -> runProbe());
         save.setOnClickListener(v -> save());
-        access.setOnClickListener(v -> open(new Intent(Settings.ACTION_HOME_SETTINGS),
-                "Если открылся выбор оболочки — посмотри, что там есть, и вернись Назад."));
+        access.setOnClickListener(v -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                "Найди «Скан для оболочки: кнопки пульта» и включи. Потом нажимай кнопки пульта, в том числе Home."));
         homeBtn.setOnClickListener(v -> toggleHomeTest());
         clear.setOnClickListener(v -> { KeyLog.clear(this); runProbe(); });
         updateHomeButton();

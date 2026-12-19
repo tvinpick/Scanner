@@ -59,7 +59,7 @@ final class Probe {
         line("############ ЧАСТЬ 1: ДЛЯ ОБОЛОЧКИ ############");
         section("Общее", this::general);
         section("1. Оболочка и кнопка Home", this::home);
-        section("2. Сервисы спец. возможностей", this::accessibility);
+        section("2. Перехват кнопок через спец. возможности", this::accessibility);
         section("3. Журнал нажатий и окон", this::keyLog);
         section("4. Приложения для главного экрана", this::apps);
         section("5. Автозапуск и постоянно работающие", this::background);
@@ -147,6 +147,10 @@ final class Probe {
         String enabled = Settings.Secure.getString(c.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         line("Включённые сервисы: " + (enabled == null || enabled.isEmpty() ? "нет" : enabled));
+        String mine = c.getPackageName() + "/" + KeyProbeService.class.getName();
+        String mineShort = c.getPackageName() + "/.KeyProbeService";
+        boolean on = enabled != null && (enabled.contains(mine) || enabled.contains(mineShort));
+        line("Сервис кнопок этого сканера включён: " + on);
         if (am == null) return;
         List<AccessibilityServiceInfo> list = am.getInstalledAccessibilityServiceList();
         line("Установленные сервисы спец. возможностей: " + list.size());
@@ -160,8 +164,8 @@ final class Probe {
     private void keyLog() {
         String log = KeyLog.read(c);
         if (log.isEmpty()) {
-            line("Пусто. Понажимай кнопки пульта в сканере и проверь тест Home,");
-            line("потом нажми «Обновить отчёт».");
+            line("Пусто. Включи сервис кнопок, нажми на пульте Home, Назад, Меню,");
+            line("кнопку входов, настройки и другие, потом нажми «Обновить отчёт».");
         } else {
             for (String l : log.split("\n")) line("  " + l);
         }
@@ -369,7 +373,7 @@ final class Probe {
             (has[i] ? yes : no).add(KeyEvent.keyCodeToString(codes[i]).replace("KEYCODE_", ""));
         line("Есть: " + String.join(", ", yes));
         line("Нет: " + String.join(", ", no));
-        line("Точные коды кнопок видны в журнале нажатий (раздел 3): нажимай их, пока открыт сканер.");
+        line("Точные коды кнопок видны в журнале нажатий (раздел 3).");
         line("Устройства ввода:");
         for (int id : InputDevice.getDeviceIds()) {
             InputDevice d = InputDevice.getDevice(id);
