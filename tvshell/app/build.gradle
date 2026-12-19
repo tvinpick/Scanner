@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.tvinpick.tvshellscan'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.tvinpick.tvshellscan'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '1')
+        versionName '1.0.' + (System.getenv('BUILD_NUMBER') ?: '1')
+    }
+    signingConfigs {
+        release {
+            storeFile file('release.p12')
+            storePassword 'tv-shell-scan'
+            keyAlias 'tvshell'
+            keyPassword 'tv-shell-scan'
+            storeType 'pkcs12'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    lint { checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
