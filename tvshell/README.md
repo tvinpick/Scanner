@@ -11,3 +11,4 @@
 который показан вверху экрана (телефон и ТВ в одной Wi-Fi).
 
 Сборка: workflow `.github/workflows/tvshell.yml`, APK и лог сборки — в ветке `builds-tv`.
+
