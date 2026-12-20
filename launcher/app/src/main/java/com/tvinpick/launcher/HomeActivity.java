@@ -1,8 +1,6 @@
 package com.tvinpick.launcher;
 
 import android.Manifest;
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -15,11 +13,7 @@ import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
 import android.graphics.Matrix;
-import android.graphics.Paint;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
 import android.graphics.SurfaceTexture;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -51,18 +45,23 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -103,26 +102,26 @@ public class HomeActivity extends Activity {
     private float dp;
 
     // экран
-    private FrameLayout root, blobs, stage;
+    private FrameLayout root, stage, uiBox;
     private ImageView bgImage, gridView;
     private TextureView video;
-    private Views.StarsView stars;
-    private Views.ClockRing ring;
-    private LinearLayout clockBox, dock, panel, panelList;
+    private SpaceView space;
+    private WarpView warpView;
+    private Sfx sfx;
+    private LinearLayout clockBox, statusBox, dock, panel, panelList;
     private ScrollView panelScroll;
-    private TextView secView, timeView, dateView, usbPill, netPill, focusName, toastView, panelTitle, panelSub;
+    private TextView timeView, dateView, weatherPill, usbPill, netPill, focusName, toastView, panelTitle, panelSub;
     private final List<TextView> chips = new ArrayList<>();
     private final List<FrameLayout> tiles = new ArrayList<>();
     private final List<View> rings = new ArrayList<>();
     private final List<String> tileIds = new ArrayList<>();
     private final List<Item> items = new ArrayList<>();
-    private final List<ObjectAnimator> blobAnims = new ArrayList<>();
 
     // состояние
     private List<AppInfo> apps = new ArrayList<>();
     private boolean appsLoaded, usbMounted, started;
     private int cur, dockI, panelI;
-    private boolean inDock;
+    private boolean inDock, saver;
     private String panelKind;
     private float sizeK;
     private List<File> media;
@@ -135,7 +134,14 @@ public class HomeActivity extends Activity {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             updateClock();
-            ui.postDelayed(this, 1000 - (System.currentTimeMillis() % 1000));
+            ui.postDelayed(this, 60_000 - (System.currentTimeMillis() % 60_000) + 50);
+        }
+    };
+    private final Runnable saverRun = this::enterSaver;
+    private final Runnable weatherRun = new Runnable() {
+        @Override public void run() {
+            loadWeather(true);
+            ui.postDelayed(this, 60 * 60_000);
         }
     };
     private final Runnable hideToast = () -> toastView.animate().alpha(0f).setDuration(200).start();
@@ -158,6 +164,8 @@ public class HomeActivity extends Activity {
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
         sizeK = prefs.getFloat("size", 1f);
+        sfx = new Sfx(this);
+        sfx.enabled = prefs.getBoolean("sound", true);
         buildUi();
         setContentView(root);
 
@@ -192,12 +200,21 @@ public class HomeActivity extends Activity {
         ui.post(tick);
         updateUsb();
         updateNet();
+        warpView.reset();
+        uiBox.setAlpha(1f);
+        exitSaver(false);
+        resetIdle();
+        loadWeather(false);
+        ui.removeCallbacks(weatherRun);
+        ui.postDelayed(weatherRun, 60 * 60_000);
     }
 
     @Override
     protected void onStop() {
         started = false;
         ui.removeCallbacks(tick);
+        ui.removeCallbacks(saverRun);
+        ui.removeCallbacks(weatherRun);
         stopLive();
         super.onStop();
     }
@@ -252,20 +269,13 @@ public class HomeActivity extends Activity {
         bgImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         root.addView(bgImage, new FrameLayout.LayoutParams(-1, -1));
 
-        blobs = new FrameLayout(this);
-        blobs.setVisibility(View.GONE);
-        addBlob(0xD01B5CFF, 620, 0.05f, 0.05f, 22000, 140, 70);
-        addBlob(0xD08B2CFF, 560, 0.48f, -0.05f, 28000, -160, 90);
-        addBlob(0xB000D5FF, 520, 0.30f, 0.45f, 26000, 120, -100);
-        root.addView(blobs, new FrameLayout.LayoutParams(-1, -1));
-
         video = new TextureView(this);
         video.setVisibility(View.GONE);
         root.addView(video, new FrameLayout.LayoutParams(-1, -1));
 
-        stars = new Views.StarsView(this);
-        stars.setVisibility(View.GONE);
-        root.addView(stars, new FrameLayout.LayoutParams(-1, -1));
+        space = new SpaceView(this);
+        space.setVisibility(View.GONE);
+        root.addView(space, new FrameLayout.LayoutParams(-1, -1));
 
         gridView = new ImageView(this);
         gridView.setImageResource(R.drawable.grid);
@@ -279,7 +289,7 @@ public class HomeActivity extends Activity {
         root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
         // интерфейс в безопасных полях ТВ
-        FrameLayout uiBox = new FrameLayout(this);
+        uiBox = new FrameLayout(this);
         uiBox.setClipChildren(false);
         uiBox.setClipToPadding(false);
         uiBox.setPadding(px(48), px(27), px(48), px(27));
@@ -289,14 +299,6 @@ public class HomeActivity extends Activity {
         clockBox = new LinearLayout(this);
         clockBox.setOrientation(LinearLayout.HORIZONTAL);
         clockBox.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout ringBox = new FrameLayout(this);
-        ring = new Views.ClockRing(this);
-        ringBox.addView(ring, new FrameLayout.LayoutParams(px(92), px(92)));
-        secView = text(12, 0xFF7FE9FF);
-        secView.setTypeface(Typeface.MONOSPACE);
-        secView.setGravity(Gravity.CENTER);
-        ringBox.addView(secView, new FrameLayout.LayoutParams(px(92), px(92)));
-        clockBox.addView(ringBox);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         timeView = text(62, 0xFFFFFFFF);
@@ -309,21 +311,26 @@ public class HomeActivity extends Activity {
         dateView.setPadding(0, px(8), 0, 0);
         col.addView(timeView);
         col.addView(dateView);
-        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(-2, -2);
-        colLp.leftMargin = px(18);
-        clockBox.addView(col, colLp);
+        clockBox.addView(col, new LinearLayout.LayoutParams(-2, -2));
         uiBox.addView(clockBox, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
         clockBox.setVisibility(prefs.getBoolean("clock", true) ? View.VISIBLE : View.INVISIBLE);
 
         // статус справа
         LinearLayout status = new LinearLayout(this);
+        statusBox = status;
         status.setOrientation(LinearLayout.HORIZONTAL);
+        weatherPill = pill("Bayreuth", 0xFFFFD36B, 0x2E8CC8FF);
+        weatherPill.setVisibility(View.GONE);
+        weatherPill.setCompoundDrawablePadding(px(6));
         usbPill = pill("◆ USB подключён", 0xFFFFD36B, 0x66FFD36B);
         usbPill.setVisibility(View.GONE);
         netPill = pill("Wi-Fi", 0xFF8FB0D8, 0x2E8CC8FF);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
         pl.leftMargin = px(10);
-        status.addView(usbPill, new LinearLayout.LayoutParams(-2, -2));
+        status.addView(weatherPill, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams pl0 = new LinearLayout.LayoutParams(-2, -2);
+        pl0.leftMargin = px(10);
+        status.addView(usbPill, pl0);
         status.addView(netPill, pl);
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
         sl.topMargin = px(6);
@@ -386,6 +393,9 @@ public class HomeActivity extends Activity {
         panel.setVisibility(View.GONE);
         root.addView(panel, pnl);
 
+        warpView = new WarpView(this);
+        root.addView(warpView, new FrameLayout.LayoutParams(-1, -1));
+
         // всплывающая подсказка
         toastView = text(13, TEXT);
         toastView.setPadding(px(16), px(8), px(16), px(8));
@@ -423,29 +433,6 @@ public class HomeActivity extends Activity {
         }
         chips.add(c);
         dock.addView(c);
-    }
-
-    private void addBlob(int color, int sizeDp, float fx, float fy, int ms, int dxDp, int dyDp) {
-        Bitmap b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new RadialGradient(128, 128, 128, new int[]{color, color & 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
-        new Canvas(b).drawCircle(128, 128, 128, p);
-        ImageView v = new ImageView(this);
-        v.setImageBitmap(b);
-        v.setScaleType(ImageView.ScaleType.FIT_XY);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(sizeDp), px(sizeDp));
-        lp.leftMargin = px(960 * fx);
-        lp.topMargin = px(540 * fy);
-        blobs.addView(v, lp);
-        ObjectAnimator ax = ObjectAnimator.ofFloat(v, "translationX", 0, px(dxDp));
-        ObjectAnimator ay = ObjectAnimator.ofFloat(v, "translationY", 0, px(dyDp));
-        for (ObjectAnimator a : new ObjectAnimator[]{ax, ay}) {
-            a.setDuration(ms);
-            a.setRepeatCount(ValueAnimator.INFINITE);
-            a.setRepeatMode(ValueAnimator.REVERSE);
-            a.setInterpolator(new LinearInterpolator());
-            blobAnims.add(a);
-        }
     }
 
     // ---------- плитки ----------
@@ -613,6 +600,13 @@ public class HomeActivity extends Activity {
         boolean back = k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_B || k == KeyEvent.KEYCODE_ESCAPE;
         boolean arrow = k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT
                 || k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN;
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            resetIdle();
+            if (saver) {
+                exitSaver(true);
+                return true; // первое нажатие только будит экран
+            }
+        }
         if (!ok && !back && !arrow) return super.dispatchKeyEvent(e);
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (ok && e.getRepeatCount() > 0) return true;
@@ -623,30 +617,33 @@ public class HomeActivity extends Activity {
 
     private void onKey(int k, boolean ok, boolean back) {
         if (panelKind != null) {
-            if (back) { closePanel(); return; }
+            if (back) { sfx.back(); closePanel(); return; }
             int n = items.size();
             if (n == 0) return;
+            int was = panelI;
             if (k == KeyEvent.KEYCODE_DPAD_DOWN) panelI = Math.min(n - 1, panelI + 1);
             if (k == KeyEvent.KEYCODE_DPAD_UP) panelI = Math.max(0, panelI - 1);
+            if (panelI != was) sfx.move();
             if (ok) {
                 Item it = items.get(panelI);
-                if (it.action != null) it.action.run();
+                if (it.action != null) { sfx.ok(); it.action.run(); }
             }
             markPanel();
             return;
         }
         if (back) return; // на главном экране «Назад» ничего не делает
+        boolean steer = prefs.getBoolean("steer", true);
         if (!inDock) {
-            if (k == KeyEvent.KEYCODE_DPAD_LEFT && cur > 0) cur--;
-            else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && cur < tiles.size() - 1) cur++;
-            else if (k == KeyEvent.KEYCODE_DPAD_DOWN) inDock = true;
+            if (k == KeyEvent.KEYCODE_DPAD_LEFT && cur > 0) { cur--; sfx.move(); if (steer) space.steer(-1f); }
+            else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && cur < tiles.size() - 1) { cur++; sfx.move(); if (steer) space.steer(1f); }
+            else if (k == KeyEvent.KEYCODE_DPAD_DOWN) { inDock = true; sfx.move(); }
             else if (ok && cur < tileIds.size()) open(tileIds.get(cur));
             layoutTiles(true);
         } else {
-            if (k == KeyEvent.KEYCODE_DPAD_LEFT && dockI > 0) dockI--;
-            else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && dockI < chips.size() - 1) dockI++;
-            else if (k == KeyEvent.KEYCODE_DPAD_UP) inDock = false;
-            else if (ok) dockAction(dockI);
+            if (k == KeyEvent.KEYCODE_DPAD_LEFT && dockI > 0) { dockI--; sfx.move(); }
+            else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && dockI < chips.size() - 1) { dockI++; sfx.move(); }
+            else if (k == KeyEvent.KEYCODE_DPAD_UP) { inDock = false; sfx.move(); }
+            else if (ok) { sfx.ok(); dockAction(dockI); }
         }
         refreshFocus();
     }
@@ -661,12 +658,28 @@ public class HomeActivity extends Activity {
     // ---------- запуск ----------
 
     private void open(String id) {
-        if (ADD.equals(id)) { openPanel("apps"); return; }
-        if (HDMI.equals(id)) { switchHdmi(); return; }
-        if (USB.equals(id)) { openUsb(); return; }
+        if (ADD.equals(id)) { sfx.ok(); openPanel("apps"); return; }
+        if (USB.equals(id) && !usbMounted) { sfx.back(); toast("Флешка не вставлена"); return; }
+        if (HDMI.equals(id) && hdmiTarget() == null) { sfx.ok(); openPanel("hdmi"); return; }
+        if (!HDMI.equals(id) && !USB.equals(id) && launchIntent(id) == null) { sfx.back(); toast("Приложение не найдено"); return; }
+        if (prefs.getBoolean("warp", true)) {
+            sfx.warp();
+            space.boost();
+            uiBox.animate().alpha(0f).setDuration(400).start();
+            warpView.start(() -> {
+                if (!doOpen(id)) { uiBox.setAlpha(1f); warpView.reset(); }
+            });
+        } else {
+            sfx.ok();
+            doOpen(id);
+        }
+    }
+
+    private boolean doOpen(String id) {
+        if (HDMI.equals(id)) return switchHdmi();
+        if (USB.equals(id)) return openUsb();
         Intent i = launchIntent(id);
-        if (i == null) toast("Приложение не найдено");
-        else start(i, "Не удалось открыть");
+        return i != null && start(i, "Не удалось открыть");
     }
 
     private Intent launchIntent(String pkg) {
@@ -676,22 +689,25 @@ public class HomeActivity extends Activity {
         return i;
     }
 
-    private void start(Intent i, String err) {
+    private boolean start(Intent i, String err) {
         try {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
+            return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             toast(err);
+            return false;
         }
     }
 
-    private void openUsb() {
-        if (!usbMounted) { toast("Флешка не вставлена"); return; }
+    private boolean openUsb() {
+        if (!usbMounted) { toast("Флешка не вставлена"); return false; }
         for (String p : MEDIA_PLAYERS) {
             Intent i = launchIntent(p);
-            if (i != null) { start(i, "Медиаплеер не открылся"); return; }
+            if (i != null) return start(i, "Медиаплеер не открылся");
         }
         toast("Медиаплеер не найден");
+        return false;
     }
 
     // ---------- HDMI ----------
@@ -723,18 +739,19 @@ public class HomeActivity extends Activity {
         return "HDMI";
     }
 
-    private void switchHdmi() {
+    private TvInputInfo hdmiTarget() {
         List<TvInputInfo> ins = hdmiInputs();
         String saved = prefs.getString("hdmi", null);
-        TvInputInfo target = null;
-        for (TvInputInfo in : ins) if (in.getId().equals(saved)) target = in;
-        if (target == null) {
-            List<TvInputInfo> conn = new ArrayList<>();
-            for (TvInputInfo in : ins) if (inputConnected(in)) conn.add(in);
-            if (conn.size() == 1) target = conn.get(0);
-        }
-        if (target == null) { openPanel("hdmi"); return; }
-        start(new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(target.getId())),
+        for (TvInputInfo in : ins) if (in.getId().equals(saved)) return in;
+        List<TvInputInfo> conn = new ArrayList<>();
+        for (TvInputInfo in : ins) if (inputConnected(in)) conn.add(in);
+        return conn.size() == 1 ? conn.get(0) : null;
+    }
+
+    private boolean switchHdmi() {
+        TvInputInfo target = hdmiTarget();
+        if (target == null) { openPanel("hdmi"); return false; }
+        return start(new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(target.getId())),
                 "Не удалось переключить вход");
     }
 
@@ -841,15 +858,18 @@ public class HomeActivity extends Activity {
     }
 
     private void buildBgPanel() {
-        String kind = prefs.getString("bg", "aurora");
+        String kind = bgKind();
         panelTitle.setText("Фон");
-        panelSub.setText("Фото и видео из Send Files to TV и с флешки");
+        panelSub.setText("Статичные почти не нагружают ТВ, живые — анимация 30 кадров/с");
         group("// Статичные");
         item("Северное сияние", mark(kind.equals("aurora"), "по умолчанию"), () -> setBg("aurora"));
+        item("Сияние и метеоры", mark(kind.equals("meteors"), "изредка"), () -> setBg("meteors"));
         item("Чёрный", mark(kind.equals("black"), "без нагрузки"), () -> setBg("black"));
-        group("// Живые (нагружают видеочип)");
-        item("Северное сияние, движется", mark(kind.equals("auroraLive"), "анимация"), () -> setBg("auroraLive"));
-        item("Звёздный поток", mark(kind.equals("stars"), "анимация"), () -> setBg("stars"));
+        group("// Живые");
+        item("Звёздный поток", mark(kind.equals("stars"), "полёт"), () -> setBg("stars"));
+        item("Synthwave", mark(kind.equals("synth"), "ретро-солнце"), () -> setBg("synth"));
+        item("Туманность", mark(kind.equals("nebula"), "галактика"), () -> setBg("nebula"));
+        item("Чёрная дыра", mark(kind.equals("hole"), "диск"), () -> setBg("hole"));
         group("// Твои файлы");
         if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             item("Разрешить доступ к файлам", "нужно один раз", () ->
@@ -873,37 +893,66 @@ public class HomeActivity extends Activity {
         }
     }
 
+    /** Старые значения фона из прошлых версий приводятся к нынешним. */
+    private String bgKind() {
+        String k = prefs.getString("bg", "aurora");
+        switch (k) {
+            case "aurora": case "meteors": case "black": case "stars": case "synth": case "nebula": case "hole": case "file":
+                return k;
+            default:
+                return "aurora";
+        }
+    }
+
     private static String mark(boolean on, String s) { return on ? "✓ " + s : s; }
+
+    private static final int[] SAVER_MS = {0, 60_000, 300_000, 600_000};
+    private static final String[] SAVER_NAMES = {"выкл", "1 мин", "5 мин", "10 мин"};
+
+    private void toggle(String label, String key, Runnable after) {
+        item(label, prefs.getBoolean(key, true) ? "вкл" : "выкл", () -> {
+            prefs.edit().putBoolean(key, !prefs.getBoolean(key, true)).apply();
+            if (after != null) after.run();
+            rebuildPanel(panelI);
+        });
+    }
 
     private void buildLookPanel() {
         panelTitle.setText("Вид");
         panelSub.setText("Настройки главного экрана");
+        group("// Эффекты");
+        toggle("Гиперпрыжок при запуске", "warp", null);
+        toggle("Звёзды следуют за пультом", "steer", null);
+        toggle("Звуки интерфейса", "sound", () -> sfx.enabled = prefs.getBoolean("sound", true));
+        int si = saverIndex();
+        item("Заставка без нажатий", SAVER_NAMES[si], () -> {
+            prefs.edit().putInt("saver", (saverIndex() + 1) % SAVER_MS.length).apply();
+            resetIdle();
+            rebuildPanel(panelI);
+        });
+        toggle("Погода в Байройте", "weather", () -> loadWeather(false));
         group("// Размер плиток");
         float[] sizes = {0.85f, 1f, 1.18f};
         String[] names = {"Компактные", "Стандарт", "Крупные"};
         for (int i = 0; i < sizes.length; i++) {
-            final float s = sizes[i];
-            item(names[i], Math.abs(sizeK - s) < 0.01f ? "✓" : "", () -> {
-                sizeK = s;
-                prefs.edit().putFloat("size", s).apply();
+            final float sz = sizes[i];
+            item(names[i], Math.abs(sizeK - sz) < 0.01f ? "✓" : "", () -> {
+                sizeK = sz;
+                prefs.edit().putFloat("size", sz).apply();
                 layoutTiles(true);
                 rebuildPanel(panelI);
             });
         }
         group("// Экран");
-        item("Часы", prefs.getBoolean("clock", true) ? "вкл" : "выкл", () -> {
-            boolean on = !prefs.getBoolean("clock", true);
-            prefs.edit().putBoolean("clock", on).apply();
-            clockBox.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
-            rebuildPanel(panelI);
-        });
-        item("Неоновая сетка", prefs.getBoolean("grid", true) ? "вкл" : "выкл", () -> {
-            prefs.edit().putBoolean("grid", !prefs.getBoolean("grid", true)).apply();
-            applyBackground();
-            rebuildPanel(panelI);
-        });
+        toggle("Часы", "clock", () -> clockBox.setVisibility(prefs.getBoolean("clock", true) ? View.VISIBLE : View.INVISIBLE));
+        toggle("Неоновая сетка (у сияния)", "grid", this::applyBackground);
         group("// Плитка HDMI");
         item("Какой вход открывать", hdmiLabel(), () -> openPanel("hdmi"));
+    }
+
+    private int saverIndex() {
+        int i = prefs.getInt("saver", 2);
+        return i >= 0 && i < SAVER_MS.length ? i : 2;
     }
 
     private void buildHdmiPanel() {
@@ -948,8 +997,7 @@ public class HomeActivity extends Activity {
     }
 
     private void stopLive() {
-        stars.setRunning(false);
-        for (ObjectAnimator a : blobAnims) a.cancel();
+        space.setRunning(false);
         if (player != null) {
             try { player.release(); } catch (Exception ignored) {}
             player = null;
@@ -962,26 +1010,25 @@ public class HomeActivity extends Activity {
 
     private void applyBackground() {
         stopLive();
-        stars.setVisibility(View.GONE);
-        blobs.setVisibility(View.GONE);
         video.setVisibility(View.GONE);
-        String kind = prefs.getString("bg", "aurora");
+        String kind = bgKind();
         boolean grid = prefs.getBoolean("grid", true);
         gridView.setVisibility(View.GONE);
+        space.setMode("none");
         switch (kind) {
             case "black":
                 bgImage.setImageDrawable(new ColorDrawable(0xFF02030A));
                 break;
-            case "auroraLive":
+            case "stars": case "synth": case "nebula": case "hole":
                 bgImage.setImageDrawable(new ColorDrawable(0xFF02030A));
-                blobs.setVisibility(View.VISIBLE);
-                if (started) for (ObjectAnimator a : blobAnims) a.start();
-                gridView.setVisibility(grid ? View.VISIBLE : View.GONE);
+                space.setMode(kind);
+                space.setRunning(started);
                 break;
-            case "stars":
-                bgImage.setImageDrawable(new ColorDrawable(0xFF02030A));
-                stars.setVisibility(View.VISIBLE);
-                stars.setRunning(started);
+            case "meteors":
+                bgImage.setImageResource(R.drawable.aurora);
+                gridView.setVisibility(grid ? View.VISIBLE : View.GONE);
+                space.setMode("meteors");
+                space.setRunning(started);
                 break;
             case "file":
                 File f = new File(prefs.getString("bgFile", ""));
@@ -1176,9 +1223,100 @@ public class HomeActivity extends Activity {
         Locale ru = new Locale("ru");
         timeView.setText(new SimpleDateFormat("HH:mm", ru).format(now));
         dateView.setText(new SimpleDateFormat("EEEE, d MMMM", ru).format(now));
-        int s = (int) ((now.getTime() / 1000) % 60);
-        secView.setText(String.format(Locale.US, "%02d", s));
-        ring.setProgress(s / 60f);
+    }
+
+    // ---------- заставка ----------
+
+    private void resetIdle() {
+        ui.removeCallbacks(saverRun);
+        int ms = SAVER_MS[saverIndex()];
+        if (ms > 0 && started) ui.postDelayed(saverRun, ms);
+    }
+
+    /** Плитки и меню растворяются, часы выезжают в центр. Фон продолжает жить. */
+    private void enterSaver() {
+        if (saver || panelKind != null || !started) return;
+        saver = true;
+        for (View v : new View[]{stage, dock, focusName, statusBox}) v.animate().alpha(0f).setDuration(800).start();
+        float dx = (uiBox.getWidth() - uiBox.getPaddingLeft() - uiBox.getPaddingRight() - clockBox.getWidth()) / 2f;
+        float dy = (uiBox.getHeight() - uiBox.getPaddingTop() - uiBox.getPaddingBottom()) * 0.42f - clockBox.getHeight() / 2f;
+        clockBox.animate().translationX(dx).translationY(dy).scaleX(1.45f).scaleY(1.45f).setDuration(800).start();
+    }
+
+    private void exitSaver(boolean animate) {
+        boolean was = saver;
+        saver = false;
+        long d = animate ? 400 : 0;
+        for (View v : new View[]{stage, dock, focusName, statusBox}) {
+            v.animate().cancel();
+            if (d == 0) v.setAlpha(1f); else v.animate().alpha(1f).setDuration(d).start();
+        }
+        clockBox.animate().cancel();
+        if (d == 0 || !was) {
+            clockBox.setTranslationX(0);
+            clockBox.setTranslationY(0);
+            clockBox.setScaleX(1f);
+            clockBox.setScaleY(1f);
+        } else {
+            clockBox.animate().translationX(0).translationY(0).scaleX(1f).scaleY(1f).setDuration(d).start();
+        }
+    }
+
+    // ---------- погода (open-meteo, без ключа, раз в час) ----------
+
+    private void loadWeather(boolean force) {
+        if (!prefs.getBoolean("weather", true)) {
+            weatherPill.setVisibility(View.GONE);
+            return;
+        }
+        if (prefs.contains("wTemp")) showWeather(prefs.getFloat("wTemp", 0f), prefs.getInt("wCode", 3));
+        long age = System.currentTimeMillis() - prefs.getLong("wTime", 0);
+        if (!force && age < 30 * 60_000) return;
+        try {
+            worker.execute(() -> {
+                HttpURLConnection h = null;
+                try {
+                    URL u = new URL("https://api.open-meteo.com/v1/forecast?latitude=49.95&longitude=11.58&current=temperature_2m,weather_code");
+                    h = (HttpURLConnection) u.openConnection();
+                    h.setConnectTimeout(8000);
+                    h.setReadTimeout(8000);
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader r = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"))) {
+                        String line;
+                        while ((line = r.readLine()) != null) sb.append(line);
+                    }
+                    JSONObject cur = new JSONObject(sb.toString()).getJSONObject("current");
+                    float temp = (float) cur.getDouble("temperature_2m");
+                    int code = cur.getInt("weather_code");
+                    prefs.edit().putFloat("wTemp", temp).putInt("wCode", code).putLong("wTime", System.currentTimeMillis()).apply();
+                    ui.post(() -> { if (prefs.getBoolean("weather", true)) showWeather(temp, code); });
+                } catch (Exception ignored) {
+                    // нет сети — остаётся последнее известное значение
+                } finally {
+                    if (h != null) h.disconnect();
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    private void showWeather(float temp, int code) {
+        int icon;
+        if (code <= 1) icon = R.drawable.w_sun;
+        else if (code <= 3) icon = R.drawable.w_cloud;
+        else if (code <= 48) icon = R.drawable.w_fog;
+        else if (code <= 67 || (code >= 80 && code <= 82)) icon = R.drawable.w_rain;
+        else if (code <= 77 || code == 85 || code == 86) icon = R.drawable.w_snow;
+        else icon = R.drawable.w_storm;
+        Drawable d = getDrawable(icon);
+        if (d != null) {
+            d = d.mutate();
+            d.setBounds(0, 0, px(14), px(14));
+            d.setTintList(ColorStateList.valueOf(0xFFFFD36B));
+        }
+        weatherPill.setCompoundDrawables(d, null, null, null);
+        int t = Math.round(temp);
+        weatherPill.setText("Bayreuth " + (t > 0 ? "+" : "") + t + "°");
+        weatherPill.setVisibility(View.VISIBLE);
     }
 
     private void updateUsb() {
