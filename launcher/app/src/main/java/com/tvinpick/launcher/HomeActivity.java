@@ -220,6 +220,7 @@ public class HomeActivity extends Activity {
         buildUi();
         setContentView(root);
         lay.applyAll(false);
+        root.post(() -> { if (!editing && !saver) lay.applyAll(false); }); // после раскладки — с правильным центром масштаба
 
         IntentFilter usb = new IntentFilter();
         usb.addAction(Intent.ACTION_MEDIA_MOUNTED);

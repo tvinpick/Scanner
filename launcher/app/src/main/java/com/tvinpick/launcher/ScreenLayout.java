@@ -81,6 +81,7 @@ final class ScreenLayout {
     }
 
     void apply(El e, boolean editing) {
+        groupPivot(e);
         for (View x : e.views) {
             x.animate().cancel();
             x.setTranslationX(e.dx * dp);
@@ -88,6 +89,28 @@ final class ScreenLayout {
             x.setScaleX(e.s);
             x.setScaleY(e.s);
             x.setAlpha(e.alpha(editing));
+        }
+    }
+
+    /**
+     * Элемент из нескольких частей (название плитки + карусель) масштабируется вокруг общего центра,
+     * иначе каждая часть сжимается к своей середине и они разъезжаются.
+     */
+    private void groupPivot(El e) {
+        if (e.views.length < 2) return;
+        float l = Float.MAX_VALUE, t = Float.MAX_VALUE, r = -Float.MAX_VALUE, b = -Float.MAX_VALUE;
+        for (View x : e.views) {
+            if (x.getWidth() == 0 && x.getHeight() == 0) continue;
+            l = Math.min(l, x.getLeft());
+            t = Math.min(t, x.getTop());
+            r = Math.max(r, x.getRight());
+            b = Math.max(b, x.getBottom());
+        }
+        if (l > r) return; // ещё не разложено на экране — применится после раскладки
+        float cx = (l + r) / 2f, cy = (t + b) / 2f;
+        for (View x : e.views) {
+            x.setPivotX(cx - x.getLeft());
+            x.setPivotY(cy - x.getTop());
         }
     }
 
