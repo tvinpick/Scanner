@@ -1,0 +1,51 @@
+name: Build TV launcher
+on:
+  push:
+    branches: [ main, tv-launcher ]
+    paths: [ 'launcher/**', '.github/workflows/launcher.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build
+        id: build
+        continue-on-error: true
+        working-directory: launcher
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon 2>&1 | tee build.log
+      - name: Publish APK and log to builds-launcher branch
+        if: always()
+        run: |
+          mkdir out
+          cp launcher/build.log out/build.log || true
+          if [ -f launcher/app/build/outputs/apk/release/app-release.apk ]; then
+            cp launcher/app/build/outputs/apk/release/app-release.apk out/TvLauncher-latest.apk
+          fi
+          echo "${{ steps.build.outcome }} run=${{ github.run_number }} sha=${{ github.sha }}" > out/status.txt
+          cd out
+          git init -q -b builds-launcher
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "TV launcher build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds-launcher
+      - if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TvLauncher-${{ github.run_number }}
+          path: out/TvLauncher-latest.apk
+      - name: Fail if build failed
+        if: steps.build.outcome != 'success'
+        run: exit 1
