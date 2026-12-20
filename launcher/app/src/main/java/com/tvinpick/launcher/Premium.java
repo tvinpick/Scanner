@@ -115,6 +115,7 @@ final class Premium {
     static final class Reflection extends View {
         private final View src;
         private final Paint mask = new Paint();
+        private final Path corner = new Path();
         private float strength = 0.17f;
 
         Reflection(Context c, View src) {
@@ -138,6 +139,10 @@ final class Premium {
             c.save();
             c.translate(0, sh);
             c.scale(1f, -1f);
+            float rad = 18 * getResources().getDisplayMetrics().density;
+            corner.reset();
+            corner.addRoundRect(0, 0, src.getWidth(), sh, rad, rad, Path.Direction.CW);
+            c.clipPath(corner); // у отражения такие же скруглённые углы, как у плитки
             src.draw(c);
             c.restore();
             c.drawRect(0, 0, w, h, mask);
