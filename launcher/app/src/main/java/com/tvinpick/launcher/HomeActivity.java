@@ -40,7 +40,10 @@ import android.os.Looper;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.provider.Settings;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Surface;
@@ -172,6 +175,10 @@ public class HomeActivity extends Activity {
         pkg.addAction(Intent.ACTION_PACKAGE_CHANGED);
         pkg.addDataScheme("package");
         registerReceiver(pkgReceiver, pkg);
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm != null) {
+            try { cm.registerDefaultNetworkCallback(netCallback); } catch (Exception ignored) {}
+        }
 
         loadApps();
     }
@@ -208,6 +215,10 @@ public class HomeActivity extends Activity {
     protected void onDestroy() {
         try { unregisterReceiver(usbReceiver); } catch (Exception ignored) {}
         try { unregisterReceiver(pkgReceiver); } catch (Exception ignored) {}
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm != null) {
+            try { cm.unregisterNetworkCallback(netCallback); } catch (Exception ignored) {}
+        }
         stopLive();
         worker.shutdownNow();
         super.onDestroy();
@@ -1190,8 +1201,19 @@ public class HomeActivity extends Activity {
             else if (c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) label = "Wi-Fi";
             else if (c != null) label = "Сеть";
         }
-        netPill.setText((label.equals("Нет сети") ? "○ " : "● ") + label);
+        boolean online = !label.equals("Нет сети");
+        SpannableString t = new SpannableString("● " + label);
+        t.setSpan(new ForegroundColorSpan(online ? 0xFF39FF9C : 0xFFFF5470), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        netPill.setText(t);
+        netPill.setTextColor(online ? 0xFF8FB0D8 : 0xFFFF8FA0);
     }
+
+    /** Значок сети обновляется сам, когда подключение появляется или пропадает. */
+    private final ConnectivityManager.NetworkCallback netCallback = new ConnectivityManager.NetworkCallback() {
+        @Override public void onAvailable(Network n) { ui.post(HomeActivity.this::updateNet); }
+        @Override public void onLost(Network n) { ui.postDelayed(HomeActivity.this::updateNet, 300); }
+        @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { ui.post(HomeActivity.this::updateNet); }
+    };
 
     // ---------- список приложений ----------
 
