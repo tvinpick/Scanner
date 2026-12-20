@@ -9,7 +9,7 @@ import android.view.View;
 
 import java.util.Random;
 
-/** Гиперпрыжок: звёзды вытягиваются в линии и вспышка, потом открывается приложение. ~0,9 с. */
+/** Гиперпрыжок: звёзды вытягиваются в линии и гаснут в темноте, потом открывается приложение. ~0,9 с. */
 final class WarpView extends View implements Choreographer.FrameCallback {
     private static final float W = 960f, H = 540f, DURATION_NS = 900_000_000f;
     private static final int N = 180;
@@ -79,8 +79,10 @@ final class WarpView extends View implements Choreographer.FrameCallback {
             line.setColor(Color.argb((int) ((0.3f + pr * 0.7f) * 255), (int) (170 + s[i] * 60), 235, 255));
             c.drawLine(480 + cs * r1, 270 + sn * r1, 480 + cs * r2, 270 + sn * r2, line);
         }
-        if (pr > 0.75f) {
-            fill.setColor(Color.argb((int) (Math.min(1f, (pr - 0.75f) * 4f) * 255), 220, 250, 255));
+        if (pr > 0.7f) {
+            // мягкий уход в темноту вместо белой вспышки: не слепит в тёмной комнате
+            float k = Math.min(1f, (pr - 0.7f) / 0.3f);
+            fill.setColor(Color.argb((int) (k * k * (3 - 2 * k) * 255), 2, 4, 14));
             c.drawRect(0, 0, W, H, fill);
         }
         c.restore();
