@@ -51,7 +51,9 @@ final class PhoneRemote {
     void start() {
         if (server != null) return;
         thread = new Thread(() -> {
-            try (ServerSocket s = new ServerSocket(PORT)) {
+            try (ServerSocket s = new ServerSocket()) {
+                s.setReuseAddress(true); // после смены темы экран перезапускается, порт должен освободиться сразу
+                s.bind(new java.net.InetSocketAddress(PORT));
                 server = s;
                 while (!s.isClosed()) {
                     Socket c = s.accept();

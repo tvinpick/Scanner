@@ -19,7 +19,8 @@ button:active{background:#18305a;border-color:var(--c)}
 .pad button{height:64px;font-size:22px}
 .pad .ok{background:linear-gradient(135deg,rgba(62,242,255,.25),rgba(162,89,255,.25));border-color:var(--c);font-weight:700;font-size:18px}
 .row{display:flex;gap:10px;margin-top:10px}
-.row button{flex:1}
+.row button{flex:1;font-size:inherit}
+.row{font-size:16px}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .tiles button{font-size:14px;text-align:left;padding:12px}
 input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#070d1e;border:1px solid #23345a;border-radius:12px;padding:12px}
@@ -72,7 +73,7 @@ input:focus{outline:none;border-color:var(--c)}
  <div class="card" id="music" style="display:none">
   <h2>МУЗЫКА</h2>
   <div class="now" id="now">—</div>
-  <div class="row"><button onclick="mus('prev')">⏮</button><button onclick="mus('toggle')" id="pp">▶</button><button onclick="mus('next')">⏭</button></div>
+  <div class="row" style="font-size:22px"><button onclick="mus('prev')">⏮</button><button onclick="mus('toggle')" id="pp">▶</button><button onclick="mus('next')">⏭</button></div>
  </div>
 </div>
 <div id="msg"></div>
