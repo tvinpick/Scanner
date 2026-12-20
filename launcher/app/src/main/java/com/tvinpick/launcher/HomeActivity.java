@@ -122,6 +122,12 @@ public class HomeActivity extends Activity {
     private boolean appsLoaded, usbMounted, started;
     private int cur, dockI, panelI;
     private boolean inDock, saver;
+    // редактор экрана
+    private ScreenLayout lay;
+    private boolean editing;
+    private int editI, editMode; // режим: 0 выбор, 1 двигать, 2 размер, 3 прозрачность
+    private View editFrame, guideX, guideY;
+    private TextView editBar;
     private String panelKind;
     private float sizeK;
     private List<File> media;
@@ -168,6 +174,7 @@ public class HomeActivity extends Activity {
         sfx.enabled = prefs.getBoolean("sound", true);
         buildUi();
         setContentView(root);
+        lay.applyAll(false);
 
         IntentFilter usb = new IntentFilter();
         usb.addAction(Intent.ACTION_MEDIA_MOUNTED);
@@ -211,6 +218,7 @@ public class HomeActivity extends Activity {
 
     @Override
     protected void onStop() {
+        if (editing) stopEdit(); // ушли с экрана посреди правки — сохраняем как есть
         started = false;
         ui.removeCallbacks(tick);
         ui.removeCallbacks(saverRun);
@@ -313,12 +321,13 @@ public class HomeActivity extends Activity {
         col.addView(dateView);
         clockBox.addView(col, new LinearLayout.LayoutParams(-2, -2));
         uiBox.addView(clockBox, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
-        clockBox.setVisibility(prefs.getBoolean("clock", true) ? View.VISIBLE : View.INVISIBLE);
 
         // статус справа
         LinearLayout status = new LinearLayout(this);
         statusBox = status;
         status.setOrientation(LinearLayout.HORIZONTAL);
+        status.setClipChildren(false);
+        status.setClipToPadding(false);
         weatherPill = pill("Bayreuth", 0xFFFFD36B, 0x2E8CC8FF);
         weatherPill.setVisibility(View.GONE);
         weatherPill.setCompoundDrawablePadding(px(6));
@@ -392,6 +401,8 @@ public class HomeActivity extends Activity {
         pnl.setMargins(px(14), px(14), px(14), px(14));
         panel.setVisibility(View.GONE);
         root.addView(panel, pnl);
+
+        buildEditor();
 
         warpView = new WarpView(this);
         root.addView(warpView, new FrameLayout.LayoutParams(-1, -1));
@@ -608,6 +619,10 @@ public class HomeActivity extends Activity {
             }
         }
         if (!ok && !back && !arrow) return super.dispatchKeyEvent(e);
+        if (editing) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && !(ok && e.getRepeatCount() > 0)) editKey(k, ok, back, e.getRepeatCount());
+            return true;
+        }
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (ok && e.getRepeatCount() > 0) return true;
             onKey(k, ok, back);
@@ -944,7 +959,8 @@ public class HomeActivity extends Activity {
             });
         }
         group("// Экран");
-        toggle("Часы", "clock", () -> clockBox.setVisibility(prefs.getBoolean("clock", true) ? View.VISIBLE : View.INVISIBLE));
+        item("Редактор экрана", "двигать, размер, прозрачность", () -> { closePanel(); startEdit(); });
+        item("Сбросить расположение", "как было", () -> { lay.reset(); lay.applyAll(false); toast("Расположение сброшено"); });
         toggle("Неоновая сетка (у сияния)", "grid", this::applyBackground);
         group("// Плитка HDMI");
         item("Какой вход открывать", hdmiLabel(), () -> openPanel("hdmi"));
@@ -1225,6 +1241,174 @@ public class HomeActivity extends Activity {
         dateView.setText(new SimpleDateFormat("EEEE, d MMMM", ru).format(now));
     }
 
+    // ---------- редактор экрана ----------
+
+    private void buildEditor() {
+        lay = new ScreenLayout(prefs, dp);
+        ScreenLayout.El clock = lay.add("clock", "Часы", true, clockBox);
+        if (!prefs.contains("lay_clock") && !prefs.getBoolean("clock", true)) clock.v = false; // настройка из прошлых версий
+        lay.add("weather", "Погода", true, weatherPill);
+        lay.add("status", "Сеть и флешка", true, usbPill, netPill);
+        lay.add("tiles", "Плитки", false, focusName, stage);
+        lay.add("dock", "Меню", false, dock);
+
+        guideX = new View(this);
+        guideX.setBackgroundColor(0x59FF4FD8);
+        guideX.setVisibility(View.GONE);
+        root.addView(guideX, new FrameLayout.LayoutParams(px(1), -1, Gravity.CENTER_HORIZONTAL));
+        guideY = new View(this);
+        guideY.setBackgroundColor(0x59FF4FD8);
+        guideY.setVisibility(View.GONE);
+        root.addView(guideY, new FrameLayout.LayoutParams(-1, px(1), Gravity.CENTER_VERTICAL));
+
+        editFrame = new View(this);
+        GradientDrawable fr = new GradientDrawable();
+        fr.setCornerRadius(px(10));
+        fr.setStroke(px(2), Views.CYAN);
+        fr.setColor(0x143EF2FF);
+        editFrame.setBackground(fr);
+        editFrame.setVisibility(View.GONE);
+        uiBox.addView(editFrame, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.START));
+
+        editBar = text(13, TEXT);
+        editBar.setPadding(px(16), px(9), px(16), px(9));
+        editBar.setBackground(rounded(0xEB060A16, 14, 0x993EF2FF));
+        editBar.setVisibility(View.GONE);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        bl.topMargin = px(110);
+        uiBox.addView(editBar, bl);
+    }
+
+    private List<ScreenLayout.El> editEls() {
+        List<ScreenLayout.El> r = new ArrayList<>();
+        for (ScreenLayout.El e : lay.els) if (e.present()) r.add(e);
+        return r;
+    }
+
+    private void startEdit() {
+        exitSaver(false);
+        editing = true;
+        editI = 0;
+        editMode = 0;
+        inDock = false;
+        refreshFocus();
+        lay.applyAll(true);
+        editFrame.setVisibility(View.VISIBLE);
+        editBar.setVisibility(View.VISIBLE);
+        guideX.setVisibility(View.VISIBLE);
+        guideY.setVisibility(View.VISIBLE);
+        ui.post(this::editUi);
+    }
+
+    private void stopEdit() {
+        editing = false;
+        for (ScreenLayout.El e : lay.els) lay.save(e);
+        lay.applyAll(false);
+        editFrame.setVisibility(View.GONE);
+        editBar.setVisibility(View.GONE);
+        guideX.setVisibility(View.GONE);
+        guideY.setVisibility(View.GONE);
+        resetIdle();
+        toast("Расположение сохранено");
+    }
+
+    private void editKey(int k, boolean ok, boolean back, int repeat) {
+        List<ScreenLayout.El> list = editEls();
+        if (list.isEmpty()) { stopEdit(); return; }
+        if (editI >= list.size()) editI = 0;
+        ScreenLayout.El e = list.get(editI);
+        boolean left = k == KeyEvent.KEYCODE_DPAD_LEFT, right = k == KeyEvent.KEYCODE_DPAD_RIGHT;
+        boolean up = k == KeyEvent.KEYCODE_DPAD_UP, down = k == KeyEvent.KEYCODE_DPAD_DOWN;
+        if (ok) {
+            editMode = (editMode + 1) % 4;
+            sfx.ok();
+        } else if (back) {
+            sfx.back();
+            if (editMode != 0) editMode = 0;
+            else { stopEdit(); return; }
+        } else if (editMode == 0) {
+            int n = list.size();
+            editI = (editI + (left || up ? -1 : 1) + n) % n;
+            sfx.move();
+        } else if (editMode == 1) {
+            float st = repeat > 3 ? 24 : 8; // удержание кнопки двигает быстрее
+            if (left) e.dx -= st;
+            if (right) e.dx += st;
+            if (up) e.dy -= st;
+            if (down) e.dy += st;
+            float w = uiBox.getWidth() / dp, h = uiBox.getHeight() / dp;
+            e.dx = ScreenLayout.clamp(e.dx, -w, w);
+            e.dy = ScreenLayout.clamp(e.dy, -h, h);
+        } else if (editMode == 2) {
+            e.s = Math.round(ScreenLayout.clamp(e.s + (right || up ? 0.05f : -0.05f), 0.5f, 2f) * 100) / 100f;
+            sfx.move();
+        } else {
+            if (left || right) e.a = Math.round(ScreenLayout.clamp(e.a + (right ? 0.1f : -0.1f), 0.1f, 1f) * 10) / 10f;
+            else if (down) {
+                if (e.canHide) e.v = false;
+                else toast(e.name + " скрыть нельзя — без него не попасть в меню");
+            } else e.v = true;
+            sfx.move();
+        }
+        lay.apply(e, true);
+        editUi();
+    }
+
+    private void editUi() {
+        if (!editing) return;
+        List<ScreenLayout.El> list = editEls();
+        if (list.isEmpty()) return;
+        if (editI >= list.size()) editI = 0;
+        ScreenLayout.El e = list.get(editI);
+
+        // рамка вокруг видимой части элемента
+        float l = Float.MAX_VALUE, t = Float.MAX_VALUE, r = -Float.MAX_VALUE, b = -Float.MAX_VALUE;
+        for (View v : e.views) {
+            if (v.getVisibility() == View.GONE) continue;
+            float x = v.getLeft() + v.getTranslationX(), y = v.getTop() + v.getTranslationY();
+            for (View p = (View) v.getParent(); p != null && p != uiBox; p = (View) p.getParent()) {
+                x += p.getLeft() + p.getTranslationX();
+                y += p.getTop() + p.getTranslationY();
+            }
+            float w = v.getWidth(), h = v.getHeight();
+            float vx = x + v.getPivotX() * (1 - v.getScaleX()), vy = y + v.getPivotY() * (1 - v.getScaleY());
+            l = Math.min(l, vx);
+            t = Math.min(t, vy);
+            r = Math.max(r, vx + w * v.getScaleX());
+            b = Math.max(b, vy + h * v.getScaleY());
+        }
+        if (l < r) {
+            int pad = px(6);
+            ViewGroup.LayoutParams lp = editFrame.getLayoutParams();
+            lp.width = Math.round(r - l) + pad * 2;
+            lp.height = Math.round(b - t) + pad * 2;
+            editFrame.setLayoutParams(lp);
+            editFrame.setX(l - pad);
+            editFrame.setY(t - pad);
+        }
+
+        // плашка: название, режимы, подсказка
+        String[] modes = {"ВЫБОР", "ДВИГАТЬ", "РАЗМЕР", "ПРОЗРАЧНОСТЬ"};
+        String hint;
+        if (editMode == 0) hint = "◀ ▶ какой элемент";
+        else if (editMode == 1) hint = "стрелки двигают";
+        else if (editMode == 2) hint = Math.round(e.s * 100) + "%  ◀ ▶";
+        else hint = (e.v ? Math.round(e.a * 100) + "%" : "скрыт") + "  ◀ ▶" + (e.canHide ? "  ▼ скрыть ▲ показать" : "");
+        StringBuilder sb = new StringBuilder();
+        sb.append(e.name.toUpperCase()).append("     ");
+        int[] at = new int[4];
+        for (int i = 0; i < 4; i++) {
+            at[i] = sb.length();
+            sb.append(modes[i]).append("   ");
+        }
+        sb.append("  ").append(hint).append("     OK режим · Назад ").append(editMode == 0 ? "сохранить" : "к выбору");
+        SpannableString ss = new SpannableString(sb);
+        ss.setSpan(new ForegroundColorSpan(Views.CYAN), 0, e.name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        for (int i = 0; i < 4; i++)
+            ss.setSpan(new ForegroundColorSpan(i == editMode ? 0xFFFFD36B : MUTED), at[i], at[i] + modes[i].length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        editBar.setText(ss);
+    }
+
     // ---------- заставка ----------
 
     private void resetIdle() {
@@ -1235,12 +1419,13 @@ public class HomeActivity extends Activity {
 
     /** Плитки и меню растворяются, часы выезжают в центр. Фон продолжает жить. */
     private void enterSaver() {
-        if (saver || panelKind != null || !started) return;
+        if (saver || editing || panelKind != null || !started) return;
         saver = true;
         for (View v : new View[]{stage, dock, focusName, statusBox}) v.animate().alpha(0f).setDuration(800).start();
+        clockBox.animate().alpha(1f).setDuration(800).start(); // в заставке часы видны, даже если скрыты на экране
         float dx = (uiBox.getWidth() - uiBox.getPaddingLeft() - uiBox.getPaddingRight() - clockBox.getWidth()) / 2f;
         float dy = (uiBox.getHeight() - uiBox.getPaddingTop() - uiBox.getPaddingBottom()) * 0.42f - clockBox.getHeight() / 2f;
-        clockBox.animate().translationX(dx).translationY(dy).scaleX(1.45f).scaleY(1.45f).setDuration(800).start();
+        clockBox.animate().translationX(dx).translationY(dy).scaleX(1.45f).scaleY(1.45f).alpha(1f).setDuration(800).start();
     }
 
     private void exitSaver(boolean animate) {
@@ -1248,17 +1433,17 @@ public class HomeActivity extends Activity {
         saver = false;
         long d = animate ? 400 : 0;
         for (View v : new View[]{stage, dock, focusName, statusBox}) {
+            float to = v == statusBox ? 1f : lay.alphaOf(v);
             v.animate().cancel();
-            if (d == 0) v.setAlpha(1f); else v.animate().alpha(1f).setDuration(d).start();
+            if (d == 0) v.setAlpha(to); else v.animate().alpha(to).setDuration(d).start();
         }
+        ScreenLayout.El c = lay.of(clockBox);
         clockBox.animate().cancel();
         if (d == 0 || !was) {
-            clockBox.setTranslationX(0);
-            clockBox.setTranslationY(0);
-            clockBox.setScaleX(1f);
-            clockBox.setScaleY(1f);
+            lay.apply(c, false);
         } else {
-            clockBox.animate().translationX(0).translationY(0).scaleX(1f).scaleY(1f).setDuration(d).start();
+            clockBox.animate().translationX(c.dx * dp).translationY(c.dy * dp).scaleX(c.s).scaleY(c.s)
+                    .alpha(c.alpha(false)).setDuration(d).start();
         }
     }
 
