@@ -27,7 +27,7 @@ final class SpaceView extends View implements Choreographer.FrameCallback {
     private String mode = "none";
     private boolean running;
     private long lastFrame;
-    private float dt = 33f, steer, steerTarget, warp;
+    private float dt = 33f, steer, steerTarget, warp, pulse;
     private final long born = System.nanoTime();
     private final Random rnd = new Random(7);
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -108,6 +108,9 @@ final class SpaceView extends View implements Choreographer.FrameCallback {
     /** Ускорение для гиперпрыжка. */
     void boost() { warp = 1f; }
 
+    /** Пульс под музыку: 0..1, плавно затухает сам. */
+    void pulse(float level) { pulse = Math.max(pulse, Math.min(1f, level)); }
+
     @Override
     public void doFrame(long t) {
         if (!running) return;
@@ -117,6 +120,7 @@ final class SpaceView extends View implements Choreographer.FrameCallback {
             steer += (steerTarget - steer) * 0.08f;
             steerTarget *= 0.92f;
             warp *= 0.9f;
+            pulse *= 0.82f;
             invalidate();
         }
         Choreographer.getInstance().postFrameCallback(this);
@@ -141,13 +145,14 @@ final class SpaceView extends View implements Choreographer.FrameCallback {
             case "meteors": meteors(c, t); break;
             default: break;
         }
+        if (pulse > 0.03f) c.drawColor(Views.a((int) (pulse * 38), Views.CYAN)); // мягкая подсветка в такт
         c.restore();
     }
 
     // ---------- звёзды ----------
 
     private void stars3d(Canvas c, float speed, float alpha) {
-        float sp = speed * (1f + warp * 30f), cx = 480f, cy = 270f;
+        float sp = speed * (1f + warp * 30f + pulse * 4f), cx = 480f, cy = 270f;
         boolean streak = warp > 0.05f;
         for (int i = 0; i < N; i++) {
             float pz = sz[i];
@@ -156,7 +161,7 @@ final class SpaceView extends View implements Choreographer.FrameCallback {
             float k = 300f / sz[i], k0 = 300f / pz, sh = steer * 160f * (1f - sz[i] / 1000f);
             float px = cx + sx[i] * cx * k + sh, py = cy + sy[i] * cy * k;
             if (px < 0 || px > W || py < 0 || py > H) continue;
-            float a = (1f - sz[i] / 1000f) * alpha, r = Math.max(0.5f, 2.2f - sz[i] / 450f);
+            float a = (1f - sz[i] / 1000f) * alpha, r = Math.max(0.5f, 2.2f - sz[i] / 450f) * (1f + pulse * 0.7f);
             int col = Color.argb((int) (a * 255), 200, 240, 255);
             if (streak) {
                 line.setColor(col);

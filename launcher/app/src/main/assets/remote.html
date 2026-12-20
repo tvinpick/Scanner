@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#04050c">
+<title>Пульт Оболочки</title>
+<style>
+:root{--c:#3EF2FF;--v:#A259FF;--ink:#EAF6FF;--dim:#8FA6C0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(ellipse at 30% 0,#10243a,transparent 60%),#04050c;color:var(--ink);font-family:system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;padding:16px 14px 30px;user-select:none}
+h1{font-size:18px;font-weight:600;margin:0 0 4px;letter-spacing:.5px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:14px}
+.card{background:rgba(14,22,42,.75);border:1px solid rgba(62,242,255,.18);border-radius:18px;padding:14px;margin-bottom:14px}
+.card h2{font-size:12px;letter-spacing:1.5px;color:var(--c);margin:0 0 10px;font-weight:600}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
+button{font:inherit;color:var(--ink);background:#0d1630;border:1px solid #23345a;border-radius:16px;padding:14px 8px;font-size:16px;touch-action:manipulation}
+button:active{background:#18305a;border-color:var(--c)}
+.pad button{height:64px;font-size:22px}
+.pad .ok{background:linear-gradient(135deg,rgba(62,242,255,.25),rgba(162,89,255,.25));border-color:var(--c);font-weight:700;font-size:18px}
+.row{display:flex;gap:10px;margin-top:10px}
+.row button{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tiles button{font-size:14px;text-align:left;padding:12px}
+input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#070d1e;border:1px solid #23345a;border-radius:12px;padding:12px}
+input:focus{outline:none;border-color:var(--c)}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(6,10,22,.95);border:1px solid rgba(62,242,255,.4);padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90%}
+#login{display:none}
+.big{font-size:28px;letter-spacing:10px;text-align:center}
+.now{font-size:14px;color:var(--dim);margin-bottom:10px;min-height:18px}
+</style>
+</head>
+<body>
+<h1>Пульт Оболочки</h1>
+<div class="sub" id="state">Подключаюсь к телевизору…</div>
+
+<div class="card" id="login">
+ <h2>КОД С ТЕЛЕВИЗОРА</h2>
+ <div class="sub">Код показан на ТВ: Вид → Функции → Телефон вместо пульта</div>
+ <input id="code" class="big" inputmode="numeric" maxlength="4" placeholder="••••">
+ <div class="row"><button onclick="saveCode()">Войти</button></div>
+</div>
+
+<div id="main" style="display:none">
+ <div class="card">
+  <h2>ГЛАВНЫЙ ЭКРАН</h2>
+  <div class="pad">
+   <span></span><button onclick="key('up')">▲</button><span></span>
+   <button onclick="key('left')">◀</button><button class="ok" onclick="key('ok')">OK</button><button onclick="key('right')">▶</button>
+   <span></span><button onclick="key('down')">▼</button><span></span>
+  </div>
+  <div class="row"><button onclick="key('back')">Назад</button><button onclick="key('home')">Домой</button></div>
+ </div>
+
+ <div class="card">
+  <h2>ОТКРЫТЬ</h2>
+  <div class="tiles" id="tiles"></div>
+ </div>
+
+ <div class="card">
+  <h2>YOUTUBE</h2>
+  <input id="q" placeholder="Что найти на YouTube" enterkeyhint="search">
+  <div class="row"><button onclick="yt()">Искать на ТВ</button></div>
+ </div>
+
+ <div class="card">
+  <h2>ССЫЛКА</h2>
+  <input id="u" placeholder="Вставь ссылку на видео" inputmode="url" enterkeyhint="go">
+  <div class="row"><button onclick="link()">Открыть на ТВ</button></div>
+ </div>
+
+ <div class="card" id="music" style="display:none">
+  <h2>МУЗЫКА</h2>
+  <div class="now" id="now">—</div>
+  <div class="row"><button onclick="mus('prev')">⏮</button><button onclick="mus('toggle')" id="pp">▶</button><button onclick="mus('next')">⏭</button></div>
+ </div>
+</div>
+<div id="msg"></div>
+
+<script>
+let code=null;try{code=localStorage.getItem('tvcode')}catch(e){}
+const $=id=>document.getElementById(id);
+function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',1800)}
+async function api(cmd,params){
+ const p=new URLSearchParams(Object.assign({c:code||''},params||{}));
+ try{const r=await fetch('/api/'+cmd+'?'+p);const j=await r.json();
+  if(r.status===403){showLogin();toast('Неверный код');return null}
+  if(j.msg)toast(j.msg);return j}
+ catch(e){$('state').textContent='Нет связи с телевизором';return null}}
+function showLogin(){$('login').style.display='block';$('main').style.display='none';$('state').textContent='Введи код'}
+function saveCode(){code=$('code').value.trim();try{localStorage.setItem('tvcode',code)}catch(e){}refresh()}
+function key(k){if(navigator.vibrate)navigator.vibrate(15);api('key',{k})}
+function yt(){const q=$('q').value.trim();if(q)api('yt',{q})}
+function link(){const u=$('u').value.trim();if(u)api('link',{u})}
+function mus(a){api('music',{a}).then(refresh)}
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')yt()});
+$('u').addEventListener('keydown',e=>{if(e.key==='Enter')link()});
+async function refresh(){
+ if(!code){showLogin();return}
+ const s=await api('state');if(!s||!s.ok)return;
+ $('login').style.display='none';$('main').style.display='block';
+ $('state').textContent=s.home?'Телевизор на главном экране':'Сейчас на ТВ открыто приложение';
+ const t=$('tiles');t.innerHTML='';
+ s.tiles.forEach(x=>{const b=document.createElement('button');b.textContent=x.name;b.onclick=()=>api('open',{id:x.id});t.appendChild(b)});
+ $('music').style.display=s.music.on?'block':'none';
+ $('now').textContent=s.music.title?(s.music.playing?'▶ ':'⏸ ')+s.music.title:'Нажми ▶, чтобы включить';
+ $('pp').textContent=s.music.playing?'⏸':'▶';
+}
+refresh();setInterval(()=>{if(document.visibilityState==='visible'&&code)refresh()},5000);
+</script>
+</body>
+</html>

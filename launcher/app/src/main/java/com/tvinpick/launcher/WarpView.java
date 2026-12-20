@@ -15,7 +15,8 @@ final class WarpView extends View implements Choreographer.FrameCallback {
     private static final int N = 180;
     private final float[] a = new float[N], d = new float[N], s = new float[N];
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint();
-    private boolean on;
+    private boolean on, reverse;
+    private float duration = DURATION_NS;
     private long start;
     private float progress;
     private Runnable done;
@@ -33,6 +34,17 @@ final class WarpView extends View implements Choreographer.FrameCallback {
     }
 
     void start(Runnable then) {
+        play(then, false, DURATION_NS);
+    }
+
+    /** «Прилёт» при включении ТВ: тот же прыжок задом наперёд — из темноты к звёздам и к экрану. */
+    void arrive(Runnable then) {
+        play(then, true, 1_300_000_000f);
+    }
+
+    private void play(Runnable then, boolean rev, float ns) {
+        reverse = rev;
+        duration = ns;
         done = then;
         start = 0;
         progress = 0;
@@ -52,7 +64,7 @@ final class WarpView extends View implements Choreographer.FrameCallback {
     public void doFrame(long t) {
         if (!on) return;
         if (start == 0) start = t;
-        progress = (t - start) / DURATION_NS;
+        progress = (t - start) / duration;
         if (progress >= 1f) {
             on = false;
             Runnable r = done;
@@ -69,7 +81,7 @@ final class WarpView extends View implements Choreographer.FrameCallback {
         if (!on) return;
         c.save();
         c.scale(getWidth() / W, getHeight() / H);
-        float pr = progress, e = pr * pr;
+        float pr = reverse ? 1f - progress : progress, e = pr * pr;
         fill.setColor(Color.argb((int) (Math.min(0.85f, pr * 1.4f) * 255), 2, 4, 14));
         c.drawRect(0, 0, W, H, fill);
         line.setStrokeWidth(1f + e * 2.5f);

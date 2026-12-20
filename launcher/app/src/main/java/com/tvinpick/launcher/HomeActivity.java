@@ -31,6 +31,10 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.app.SearchManager;
+import android.net.Uri;
+import android.text.Html;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.provider.Settings;
@@ -71,6 +75,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Random;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -128,6 +136,42 @@ public class HomeActivity extends Activity {
     private int editI, editMode; // режим: 0 выбор, 1 двигать, 2 размер, 3 прозрачность
     private View editFrame, guideX, guideY;
     private TextView editBar;
+    // функции (все выключены по умолчанию, включаются в «Вид → Функции»)
+    static final int REQ_AUDIO = 2;
+    private PhoneRemote remote;
+    private Music music;
+    private List<File> musicScan;
+    private LinearLayout newsBox, nowBox;
+    private TextView newsView, nowView;
+    private Views.EqBars eq;
+    private long lastLevelAt;
+    private boolean okPending;
+    private long screenOnAt;
+    private final Map<String, Integer> inputStates = new HashMap<>();
+    private TvInputManager.TvInputCallback inputCb;
+    private final List<String> chipIds = new ArrayList<>();
+    private final Random rnd = new Random();
+    private final Runnable newsRun = new Runnable() {
+        @Override public void run() {
+            loadNews(true);
+            ui.postDelayed(this, 30 * 60_000);
+        }
+    };
+    private final Runnable eqRun = new Runnable() {
+        @Override public void run() {
+            if (music == null || !music.playing) { eq.setLevel(0f); return; }
+            // без разрешения на звук — просто живые столбики
+            if (SystemClock.uptimeMillis() - lastLevelAt > 500) eq.setLevel(0.25f + rnd.nextFloat() * 0.6f);
+            ui.postDelayed(this, 140);
+        }
+    };
+    private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (!Intent.ACTION_SCREEN_ON.equals(i.getAction()) || !feat("intro")) return;
+            screenOnAt = SystemClock.elapsedRealtime();
+            if (started) playIntro();
+        }
+    };
     private String panelKind;
     private float sizeK;
     private List<File> media;
@@ -170,6 +214,7 @@ public class HomeActivity extends Activity {
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
         sizeK = prefs.getFloat("size", 1f);
+        Views.theme(prefs.getString("theme", "neon"));
         sfx = new Sfx(this);
         sfx.enabled = prefs.getBoolean("sound", true);
         buildUi();
@@ -196,6 +241,7 @@ public class HomeActivity extends Activity {
         }
 
         loadApps();
+        setupFeatures();
     }
 
     @Override
@@ -214,6 +260,12 @@ public class HomeActivity extends Activity {
         loadWeather(false);
         ui.removeCallbacks(weatherRun);
         ui.postDelayed(weatherRun, 60 * 60_000);
+        if (feat("news")) {
+            loadNews(false);
+            ui.removeCallbacks(newsRun);
+            ui.postDelayed(newsRun, 30 * 60_000);
+        }
+        if (feat("intro") && screenOnAt > 0 && SystemClock.elapsedRealtime() - screenOnAt < 15_000) playIntro();
     }
 
     @Override
@@ -223,6 +275,8 @@ public class HomeActivity extends Activity {
         ui.removeCallbacks(tick);
         ui.removeCallbacks(saverRun);
         ui.removeCallbacks(weatherRun);
+        ui.removeCallbacks(newsRun);
+        if (music != null && music.playing) music.stop(); // музыка играет только на главном экране
         stopLive();
         super.onStop();
     }
@@ -245,6 +299,11 @@ public class HomeActivity extends Activity {
             try { cm.unregisterNetworkCallback(netCallback); } catch (Exception ignored) {}
         }
         stopLive();
+        try { unregisterReceiver(screenReceiver); } catch (Exception ignored) {}
+        if (remote != null) remote.stop();
+        if (music != null) music.stop();
+        TvInputManager tim = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+        if (tim != null && inputCb != null) try { tim.unregisterCallback(inputCb); } catch (Exception ignored) {}
         worker.shutdownNow();
         super.onDestroy();
     }
@@ -312,7 +371,7 @@ public class HomeActivity extends Activity {
         timeView = text(62, 0xFFFFFFFF);
         timeView.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         timeView.setLetterSpacing(0.03f);
-        timeView.setShadowLayer(px(14), 0, 0, 0x593EF2FF);
+        timeView.setShadowLayer(px(14), 0, 0, Views.a(0x59, Views.CYAN));
         dateView = text(13, DIM);
         dateView.setLetterSpacing(0.22f);
         dateView.setAllCaps(true);
@@ -346,11 +405,11 @@ public class HomeActivity extends Activity {
         uiBox.addView(status, sl);
 
         // название выбранного
-        focusName = text(13, 0xFF9FD8FF);
+        focusName = text(13, Views.LIGHT);
         focusName.setLetterSpacing(0.45f);
         focusName.setAllCaps(true);
         focusName.setGravity(Gravity.CENTER);
-        focusName.setShadowLayer(px(6), 0, 0, 0x803EF2FF);
+        focusName.setShadowLayer(px(6), 0, 0, Views.a(0x80, Views.CYAN));
         FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         fl.topMargin = px(168);
         uiBox.addView(focusName, fl);
@@ -368,10 +427,7 @@ public class HomeActivity extends Activity {
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setPadding(px(6), px(6), px(6), px(6));
         dock.setBackground(rounded(0x8C0A0E1C, 18, 0x2E8CC8FF));
-        addChip("Приложения", R.drawable.ic_apps);
-        addChip("Фон", R.drawable.ic_image);
-        addChip("Вид", R.drawable.ic_tune);
-        addChip("Настройки ТВ", R.drawable.ic_settings);
+        buildDock();
         uiBox.addView(dock, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
         // панель справа
@@ -402,6 +458,55 @@ public class HomeActivity extends Activity {
         panel.setVisibility(View.GONE);
         root.addView(panel, pnl);
 
+        // новости «Байройт 24» — бегущая строка над меню
+        newsBox = new LinearLayout(this);
+        newsBox.setOrientation(LinearLayout.HORIZONTAL);
+        newsBox.setGravity(Gravity.CENTER_VERTICAL);
+        newsBox.setBackground(rounded(0xB3080E1E, 12, Views.a(0x59, Views.VIOLET)));
+        newsBox.setPadding(px(4), px(4), px(12), px(4));
+        TextView badge = text(10, 0xFF04050C);
+        badge.setText("БАЙРОЙТ 24");
+        badge.setTypeface(Typeface.DEFAULT_BOLD);
+        badge.setLetterSpacing(0.12f);
+        badge.setPadding(px(10), px(5), px(10), px(5));
+        GradientDrawable nbg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Views.VIOLET, Views.PINK});
+        nbg.setCornerRadius(px(9));
+        badge.setBackground(nbg);
+        newsView = text(13, TEXT);
+        newsView.setSingleLine(true);
+        newsView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        newsView.setMarqueeRepeatLimit(-1);
+        newsView.setHorizontallyScrolling(true);
+        newsView.setPadding(px(12), 0, 0, 0);
+        newsView.setText(prefs.getString("newsText", "Загружаю новости…"));
+        newsView.setSelected(true);
+        newsBox.addView(badge, new LinearLayout.LayoutParams(-2, -2));
+        newsBox.addView(newsView, new LinearLayout.LayoutParams(0, -2, 1f));
+        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        nl.bottomMargin = px(66);
+        newsBox.setVisibility(feat("news") ? View.VISIBLE : View.GONE);
+        uiBox.addView(newsBox, nl);
+
+        // «сейчас играет» — под статусом справа
+        nowBox = new LinearLayout(this);
+        nowBox.setOrientation(LinearLayout.HORIZONTAL);
+        nowBox.setGravity(Gravity.CENTER_VERTICAL);
+        nowBox.setPadding(px(10), px(6), px(12), px(6));
+        nowBox.setBackground(rounded(0x590A0E1C, 20, Views.a(0x40, Views.CYAN)));
+        eq = new Views.EqBars(this);
+        nowView = text(11, TEXT);
+        nowView.setSingleLine(true);
+        nowView.setEllipsize(TextUtils.TruncateAt.END);
+        nowView.setMaxWidth(px(260));
+        nowView.setPadding(px(8), 0, 0, 0);
+        nowView.setText("♪ Музыка");
+        nowBox.addView(eq, new LinearLayout.LayoutParams(px(16), px(14)));
+        nowBox.addView(nowView);
+        FrameLayout.LayoutParams wl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        wl.topMargin = px(46);
+        nowBox.setVisibility(feat("music") ? View.VISIBLE : View.GONE);
+        uiBox.addView(nowBox, wl);
+
         buildEditor();
 
         warpView = new WarpView(this);
@@ -410,7 +515,7 @@ public class HomeActivity extends Activity {
         // всплывающая подсказка
         toastView = text(13, TEXT);
         toastView.setPadding(px(16), px(8), px(16), px(8));
-        toastView.setBackground(rounded(0xD9080C1A, 12, 0x663EF2FF));
+        toastView.setBackground(rounded(0xD9080C1A, 12, Views.a(0x66, Views.CYAN)));
         toastView.setAlpha(0f);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         tl.topMargin = px(22);
@@ -428,7 +533,21 @@ public class HomeActivity extends Activity {
         return t;
     }
 
-    private void addChip(String label, int icon) {
+    private void buildDock() {
+        dock.removeAllViews();
+        chips.clear();
+        chipIds.clear();
+        addChip("apps", "Приложения", R.drawable.ic_apps);
+        if (feat("music")) addChip("music", "Музыка", R.drawable.ic_music);
+        addChip("bg", "Фон", R.drawable.ic_image);
+        addChip("look", "Вид", R.drawable.ic_tune);
+        addChip("settings", "Настройки ТВ", R.drawable.ic_settings);
+        dockI = Math.min(dockI, chips.size() - 1);
+        refreshChips();
+    }
+
+    private void addChip(String id, String label, int icon) {
+        chipIds.add(id);
         TextView c = text(13, 0xFFB9CBE6);
         c.setText(label);
         c.setSingleLine(true);
@@ -592,13 +711,17 @@ public class HomeActivity extends Activity {
         for (int i = 0; i < rings.size(); i++) {
             rings.get(i).setVisibility(i == cur && !inDock && panelKind == null ? View.VISIBLE : View.INVISIBLE);
         }
+        refreshChips();
+        focusName.setText(cur < tileIds.size() ? labelOf(tileIds.get(cur)) : "");
+    }
+
+    private void refreshChips() {
         for (int i = 0; i < chips.size(); i++) {
             boolean on = inDock && i == dockI && panelKind == null;
             TextView c = chips.get(i);
-            c.setBackground(on ? rounded(0x1F3EF2FF, 13, 0x803EF2FF) : null);
+            c.setBackground(on ? rounded(Views.a(0x1F, Views.CYAN), 13, Views.a(0x80, Views.CYAN)) : null);
             c.setTextColor(on ? 0xFFFFFFFF : 0xFFB9CBE6);
         }
-        focusName.setText(cur < tileIds.size() ? labelOf(tileIds.get(cur)) : "");
     }
 
     // ---------- пульт ----------
@@ -621,6 +744,17 @@ public class HomeActivity extends Activity {
         if (!ok && !back && !arrow) return super.dispatchKeyEvent(e);
         if (editing) {
             if (e.getAction() == KeyEvent.ACTION_DOWN && !(ok && e.getRepeatCount() > 0)) editKey(k, ok, back, e.getRepeatCount());
+            return true;
+        }
+        if (ok && feat("quick") && !inDock && panelKind == null) {
+            // короткое нажатие открывает плитку при отпускании, удержание — быстрое меню
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() == 0) okPending = true;
+                else if (okPending) { okPending = false; openQuick(); }
+            } else if (e.getAction() == KeyEvent.ACTION_UP && okPending) {
+                okPending = false;
+                onKey(k, true, false);
+            }
             return true;
         }
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
@@ -664,10 +798,9 @@ public class HomeActivity extends Activity {
     }
 
     private void dockAction(int i) {
-        if (i == 0) openPanel("apps");
-        else if (i == 1) openPanel("bg");
-        else if (i == 2) openPanel("look");
-        else start(new Intent(Settings.ACTION_SETTINGS), "Настройки не открылись");
+        String id = chipIds.get(i);
+        if ("settings".equals(id)) start(new Intent(Settings.ACTION_SETTINGS), "Настройки не открылись");
+        else openPanel(id);
     }
 
     // ---------- запуск ----------
@@ -798,6 +931,9 @@ public class HomeActivity extends Activity {
             case "bg": buildBgPanel(); break;
             case "look": buildLookPanel(); break;
             case "hdmi": buildHdmiPanel(); break;
+            case "feat": buildFeatPanel(); break;
+            case "quick": buildQuickPanel(); break;
+            case "music": buildMusicPanel(); break;
         }
         panelI = Math.max(0, Math.min(keepIndex, items.size() - 1));
         markPanel();
@@ -843,7 +979,7 @@ public class HomeActivity extends Activity {
     private void markPanel() {
         for (int i = 0; i < items.size(); i++) {
             boolean on = i == panelI;
-            items.get(i).row.setBackground(on ? rounded(0x1A3EF2FF, 12, 0x8C3EF2FF) : rounded(0x09FFFFFF, 12, 0));
+            items.get(i).row.setBackground(on ? rounded(Views.a(0x1A, Views.CYAN), 12, Views.a(0x8C, Views.CYAN)) : rounded(0x09FFFFFF, 12, 0));
         }
         if (items.isEmpty()) return;
         View r = items.get(panelI).row;
@@ -935,6 +1071,7 @@ public class HomeActivity extends Activity {
     private void buildLookPanel() {
         panelTitle.setText("Вид");
         panelSub.setText("Настройки главного экрана");
+        item("Функции", "новости, музыка, пульт…", () -> openPanel("feat"));
         group("// Эффекты");
         toggle("Гиперпрыжок при запуске", "warp", null);
         toggle("Звёзды следуют за пультом", "steer", null);
@@ -997,6 +1134,7 @@ public class HomeActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == REQ_FILES && "music".equals(panelKind)) { musicScan = null; rebuildPanel(panelI); }
         if (code == REQ_FILES && "bg".equals(panelKind)) {
             media = null;
             rebuildPanel(panelI);
@@ -1241,6 +1379,438 @@ public class HomeActivity extends Activity {
         dateView.setText(new SimpleDateFormat("EEEE, d MMMM", ru).format(now));
     }
 
+    // ---------- функции ----------
+
+    private boolean feat(String k) {
+        return prefs.getBoolean("f_" + k, false);
+    }
+
+    private void setFeat(String k, boolean on) {
+        prefs.edit().putBoolean("f_" + k, on).apply();
+    }
+
+    private void setupFeatures() {
+        music = new Music(new Music.Listener() {
+            @Override public void onTrack(String title, boolean playing) {
+                ui.post(() -> {
+                    nowView.setText(title == null ? "♪ Музыка" : (playing ? "♪ " : "❚❚ ") + title);
+                    ui.removeCallbacks(eqRun);
+                    if (playing) ui.post(eqRun); else eq.setLevel(0f);
+                    if ("music".equals(panelKind)) rebuildPanel(panelI);
+                });
+            }
+
+            @Override public void onLevel(float level) {
+                ui.post(() -> {
+                    lastLevelAt = SystemClock.uptimeMillis();
+                    eq.setLevel(level);
+                    space.pulse(level);
+                });
+            }
+        });
+        if (feat("remote")) startRemote();
+
+        // включение ТВ
+        IntentFilter scr = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        registerReceiver(screenReceiver, scr);
+        if (feat("intro") && SystemClock.elapsedRealtime() < 3 * 60_000) screenOnAt = SystemClock.elapsedRealtime(); // только что загрузился
+
+        // вход HDMI: следим, когда Xbox появляется на входе
+        TvInputManager tim = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+        if (tim != null) {
+            for (TvInputInfo in : hdmiInputs()) inputStates.put(in.getId(), tim.getInputState(in.getId()));
+            inputCb = new TvInputManager.TvInputCallback() {
+                @Override
+                public void onInputStateChanged(String id, int state) {
+                    Integer was = inputStates.put(id, state);
+                    if (!feat("xbox") || state != TvInputManager.INPUT_STATE_CONNECTED) return;
+                    if (was != null && was == TvInputManager.INPUT_STATE_CONNECTED) return;
+                    String target = prefs.getString("hdmi", null);
+                    if (target != null && target.equals(id)) autoSwitch(id);
+                }
+            };
+            try { tim.registerCallback(inputCb, ui); } catch (Exception ignored) {}
+        }
+    }
+
+    private void autoSwitch(String inputId) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(inputId));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ignored) {
+            // система не дала переключить из фона
+        }
+    }
+
+    private void buildFeatPanel() {
+        panelTitle.setText("Функции");
+        panelSub.setText("По умолчанию всё выключено. Новые элементы двигаются в редакторе экрана");
+
+        group("// Xbox");
+        String target = prefs.getString("hdmi", null);
+        item("Автопереключение на Xbox", onOff("xbox"), () -> {
+            setFeat("xbox", !feat("xbox"));
+            if (feat("xbox") && prefs.getString("hdmi", null) == null) toast("Выбери вход Xbox в «Плитка HDMI»");
+            rebuildPanel(panelI);
+        });
+        if (feat("xbox")) item("Вход", target == null ? "не выбран" : hdmiLabel(), () -> openPanel("hdmi"));
+
+        group("// Телефон вместо пульта");
+        item("Телефон вместо пульта", onOff("remote"), () -> {
+            setFeat("remote", !feat("remote"));
+            if (feat("remote")) startRemote(); else if (remote != null) { remote.stop(); remote = null; }
+            rebuildPanel(panelI);
+        });
+        if (feat("remote")) {
+            String ip = PhoneRemote.localIp();
+            item(ip == null ? "Нет сети" : "http://" + ip + ":" + PhoneRemote.PORT, "код " + remoteCode(), null);
+        }
+
+        group("// Экран");
+        item("Быстрое меню (удержать OK)", onOff("quick"), () -> { setFeat("quick", !feat("quick")); rebuildPanel(panelI); });
+        item("Новости «Байройт 24»", onOff("news"), () -> {
+            setFeat("news", !feat("news"));
+            newsBox.setVisibility(feat("news") ? View.VISIBLE : View.GONE);
+            if (feat("news")) { loadNews(true); ui.removeCallbacks(newsRun); ui.postDelayed(newsRun, 30 * 60_000); }
+            else ui.removeCallbacks(newsRun);
+            lay.applyAll(false);
+            rebuildPanel(panelI);
+        });
+        item("Музыкальный режим", onOff("music"), () -> {
+            setFeat("music", !feat("music"));
+            boolean on = feat("music");
+            nowBox.setVisibility(on ? View.VISIBLE : View.GONE);
+            if (!on && music != null) music.stop();
+            if (on && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO); // для пульсации фона в такт
+            buildDock();
+            lay.applyAll(false);
+            rebuildPanel(panelI);
+            if (on) toast("В меню снизу появилась кнопка «Музыка»");
+        });
+        int ti = themeIndex();
+        item("Тема оформления", Views.THEME_NAMES[ti], () -> {
+            prefs.edit().putString("theme", Views.THEMES[(ti + 1) % Views.THEMES.length]).apply();
+            recreate(); // экран перестраивается в новых цветах
+        });
+        item("Анимированное включение", onOff("intro"), () -> { setFeat("intro", !feat("intro")); rebuildPanel(panelI); });
+        if (feat("intro")) item("Показать сейчас", "", () -> { closePanel(); playIntro(); });
+    }
+
+    private String onOff(String k) {
+        return feat(k) ? "вкл" : "выкл";
+    }
+
+    private int themeIndex() {
+        String t = prefs.getString("theme", "neon");
+        for (int i = 0; i < Views.THEMES.length; i++) if (Views.THEMES[i].equals(t)) return i;
+        return 0;
+    }
+
+    // --- анимированное включение
+
+    private void playIntro() {
+        screenOnAt = 0;
+        if (editing || saver) return;
+        if (panelKind != null) closePanel();
+        uiBox.animate().cancel();
+        uiBox.setAlpha(0f);
+        sfx.warp();
+        space.boost();
+        warpView.arrive(() -> {
+            warpView.reset();
+            uiBox.animate().alpha(1f).setDuration(600).start();
+        });
+    }
+
+    // --- быстрое меню
+
+    private void openQuick() {
+        if (cur >= tileIds.size()) return;
+        if (ADD.equals(tileIds.get(cur))) { openPanel("apps"); return; }
+        sfx.ok();
+        openPanel("quick");
+    }
+
+    private void buildQuickPanel() {
+        String id = cur < tileIds.size() ? tileIds.get(cur) : null;
+        if (id == null) return;
+        panelTitle.setText(labelOf(id));
+        panelSub.setText("Быстрое меню плитки");
+        item("Открыть", "", () -> { closePanel(); open(id); });
+        item("Сдвинуть влево", "◀", () -> moveFav(id, -1));
+        item("Сдвинуть вправо", "▶", () -> moveFav(id, 1));
+        item("Убрать с главного экрана", "", () -> {
+            List<String> f = favs();
+            f.remove(id);
+            saveFavs(f);
+            renderTiles();
+            closePanel();
+            toast("Убрано. Вернуть: Приложения");
+        });
+        if (!id.startsWith("#")) {
+            item("О приложении", "настройки Android", () -> {
+                closePanel();
+                start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + id)), "Не открылось");
+            });
+        }
+    }
+
+    private void moveFav(String id, int dir) {
+        List<String> f = favs();
+        int i = f.indexOf(id), j = i + dir;
+        if (i < 0 || j < 0 || j >= f.size()) { sfx.back(); return; }
+        Collections.swap(f, i, j);
+        saveFavs(f);
+        renderTiles();
+        cur = Math.max(0, tileIds.indexOf(id));
+        layoutTiles(true);
+        refreshFocus();
+        rebuildPanel(panelI);
+    }
+
+    // --- новости «Байройт 24» (открытая веб-версия канала)
+
+    private void loadNews(boolean force) {
+        if (!feat("news")) return;
+        long age = System.currentTimeMillis() - prefs.getLong("newsTime", 0);
+        if (!force && age < 30 * 60_000 && prefs.contains("newsText")) return;
+        try {
+            worker.execute(() -> {
+                HttpURLConnection h = null;
+                try {
+                    h = (HttpURLConnection) new URL("https://t.me/s/Bayreuth24").openConnection();
+                    h.setConnectTimeout(8000);
+                    h.setReadTimeout(10000);
+                    h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) TvLauncher");
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader r = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"))) {
+                        String line;
+                        while ((line = r.readLine()) != null) sb.append(line).append('\n');
+                    }
+                    List<String> heads = parseNews(sb.toString());
+                    if (heads.isEmpty()) return;
+                    String text = TextUtils.join("        ◆        ", heads);
+                    prefs.edit().putString("newsText", text).putLong("newsTime", System.currentTimeMillis()).apply();
+                    ui.post(() -> {
+                        newsView.setText(text);
+                        newsView.setSelected(true);
+                    });
+                } catch (Exception ignored) {
+                    // нет сети — остаются прошлые заголовки
+                } finally {
+                    if (h != null) h.disconnect();
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    /** Первая строка каждого поста — заголовок. Свежие сначала, не больше шести. */
+    static List<String> parseNews(String html) {
+        List<String> out = new ArrayList<>();
+        Matcher m = Pattern.compile("class=\"tgme_widget_message_text[^\"]*\"[^>]*>(.*?)</div>", Pattern.DOTALL).matcher(html);
+        while (m.find()) {
+            String body = m.group(1);
+            int br = body.indexOf("<br");
+            String first = br >= 0 ? body.substring(0, br) : body;
+            String t = Html.fromHtml(first, Html.FROM_HTML_MODE_LEGACY).toString().replaceAll("\\s+", " ").trim();
+            if (t.length() > 140) t = t.substring(0, 137) + "…";
+            if (!t.isEmpty()) out.add(t);
+        }
+        Collections.reverse(out);
+        return out.size() > 6 ? new ArrayList<>(out.subList(0, 6)) : out;
+    }
+
+    // --- музыка
+
+    private void buildMusicPanel() {
+        panelTitle.setText("Музыка");
+        panelSub.setText("Файлы с флешки и из «Загрузок». Играет, пока открыт главный экран");
+        String now = music.current();
+        if (now != null) item(now, music.playing ? "играет" : "пауза", null);
+        item(music.playing ? "Пауза" : "Играть", "", () -> { musicAction("toggle"); });
+        item("Следующий трек", "⏭", () -> musicAction("next"));
+        item("Предыдущий трек", "⏮", () -> musicAction("prev"));
+        group("// Треки");
+        if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            item("Разрешить доступ к файлам", "нужно один раз", () ->
+                    requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_FILES));
+            return;
+        }
+        if (musicScan == null) {
+            item("Ищу музыку…", "", null);
+            scanMusic(null);
+            return;
+        }
+        if (musicScan.isEmpty()) {
+            item("Музыки не найдено", "пришли mp3 через Send Files", null);
+            return;
+        }
+        for (int i = 0; i < musicScan.size(); i++) {
+            final int n = i;
+            File f = musicScan.get(i);
+            item(Music.title(f), i == music.index && music.playing ? "♪" : where(f), () -> {
+                syncTracks();
+                music.play(n);
+            });
+        }
+    }
+
+    private void scanMusic(Runnable then) {
+        try {
+            worker.execute(() -> {
+                List<File> roots = new ArrayList<>(usbRoots());
+                roots.add(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS));
+                roots.add(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC));
+                List<File> found = Music.scan(roots);
+                ui.post(() -> {
+                    musicScan = found;
+                    if ("music".equals(panelKind)) rebuildPanel(panelI);
+                    if (then != null) then.run();
+                });
+            });
+        } catch (Exception ignored) {}
+    }
+
+    private void syncTracks() {
+        if (musicScan != null && music.tracks.size() != musicScan.size()) {
+            music.tracks.clear();
+            music.tracks.addAll(musicScan);
+        }
+    }
+
+    /** Общая точка для кнопок на ТВ и на телефоне. */
+    private String musicAction(String a) {
+        if (!feat("music")) return "Музыкальный режим выключен";
+        if (!started) return "Музыка играет только на главном экране";
+        if (musicScan == null) {
+            scanMusic(() -> { if (musicScan != null && !musicScan.isEmpty()) musicAction(a); else toast("Музыки не найдено"); });
+            return "Ищу музыку…";
+        }
+        if (musicScan.isEmpty()) return "Музыки не найдено";
+        syncTracks();
+        if ("next".equals(a)) music.next();
+        else if ("prev".equals(a)) music.prev();
+        else music.toggle();
+        return null;
+    }
+
+    // --- телефон вместо пульта
+
+    private String remoteCode() {
+        String c = prefs.getString("remoteCode", null);
+        if (c == null) {
+            c = String.format(Locale.ROOT, "%04d", new Random().nextInt(10000));
+            prefs.edit().putString("remoteCode", c).apply();
+        }
+        return c;
+    }
+
+    private void startRemote() {
+        if (remote != null) return;
+        String page;
+        try (InputStream in = getAssets().open("remote.html")) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            page = b.toString("UTF-8");
+        } catch (Exception e) {
+            return;
+        }
+        remote = new PhoneRemote(this::remoteCommand, page, remoteCode());
+        remote.start();
+    }
+
+    private String remoteCommand(String cmd, Map<String, String> q) {
+        switch (cmd) {
+            case "state": {
+                StringBuilder b = new StringBuilder("{\"ok\":true,\"home\":").append(started).append(",\"tiles\":[");
+                for (int i = 0; i < tileIds.size(); i++) {
+                    String id = tileIds.get(i);
+                    if (ADD.equals(id)) continue;
+                    if (b.charAt(b.length() - 1) != '[') b.append(',');
+                    b.append("{\"id\":").append(PhoneRemote.json(id)).append(",\"name\":").append(PhoneRemote.json(labelOf(id))).append('}');
+                }
+                b.append("],\"music\":{\"on\":").append(feat("music"))
+                        .append(",\"title\":").append(PhoneRemote.json(music.current()))
+                        .append(",\"playing\":").append(music.playing).append("}}");
+                return b.toString();
+            }
+            case "key": {
+                String k = q.get("k");
+                if ("home".equals(k)) {
+                    if (started) onNewIntent(getIntent());
+                    else start(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), "Не получилось");
+                    return ok(null);
+                }
+                if (!started) return ok("Стрелки работают на главном экране. Нажми «Домой»");
+                int code;
+                switch (k == null ? "" : k) {
+                    case "left": code = KeyEvent.KEYCODE_DPAD_LEFT; break;
+                    case "right": code = KeyEvent.KEYCODE_DPAD_RIGHT; break;
+                    case "up": code = KeyEvent.KEYCODE_DPAD_UP; break;
+                    case "down": code = KeyEvent.KEYCODE_DPAD_DOWN; break;
+                    case "ok": code = KeyEvent.KEYCODE_DPAD_CENTER; break;
+                    case "back": code = KeyEvent.KEYCODE_BACK; break;
+                    default: return ok("Неизвестная кнопка");
+                }
+                dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+                dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+                return ok(null);
+            }
+            case "open": {
+                String id = q.get("id");
+                if (id == null || !tileIds.contains(id)) return ok("Нет такой плитки");
+                if (started && !editing && panelKind == null) open(id);
+                else doOpen(id);
+                return ok(null);
+            }
+            case "yt": {
+                String text = q.get("q");
+                if (text == null || text.trim().isEmpty()) return ok("Пустой запрос");
+                Intent i = new Intent(Intent.ACTION_SEARCH).setPackage(YT).putExtra(SearchManager.QUERY, text);
+                if (!quietStart(i)) quietStart(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(text))).setPackage(YT));
+                return ok("Ищу на YouTube…");
+            }
+            case "link": {
+                String u = q.get("u");
+                if (u == null || !(u.startsWith("http://") || u.startsWith("https://"))) return ok("Нужна ссылка, начинающаяся с https://");
+                Uri uri = Uri.parse(u);
+                String host = uri.getHost() == null ? "" : uri.getHost();
+                boolean yt = host.endsWith("youtube.com") || host.endsWith("youtu.be");
+                Intent i = new Intent(Intent.ACTION_VIEW, uri);
+                if (yt) i.setPackage(YT);
+                return ok(quietStart(i) ? "Открываю на ТВ" : "На ТВ нет приложения для этой ссылки");
+            }
+            case "music": {
+                String msg = musicAction(q.get("a") == null ? "toggle" : q.get("a"));
+                return ok(msg);
+            }
+            default:
+                return ok("Неизвестная команда");
+        }
+    }
+
+    private static final String YT = "com.google.android.youtube.tv";
+
+    private boolean quietStart(Intent i) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String ok(String msg) {
+        return msg == null ? "{\"ok\":true}" : "{\"ok\":true,\"msg\":" + PhoneRemote.json(msg) + "}";
+    }
+
+
     // ---------- редактор экрана ----------
 
     private void buildEditor() {
@@ -1249,15 +1819,17 @@ public class HomeActivity extends Activity {
         if (!prefs.contains("lay_clock") && !prefs.getBoolean("clock", true)) clock.v = false; // настройка из прошлых версий
         lay.add("weather", "Погода", true, weatherPill);
         lay.add("status", "Сеть и флешка", true, usbPill, netPill);
+        lay.add("news", "Новости", true, newsBox);
+        lay.add("music", "Сейчас играет", true, nowBox);
         lay.add("tiles", "Плитки", false, focusName, stage);
         lay.add("dock", "Меню", false, dock);
 
         guideX = new View(this);
-        guideX.setBackgroundColor(0x59FF4FD8);
+        guideX.setBackgroundColor(Views.a(0x59, Views.PINK));
         guideX.setVisibility(View.GONE);
         root.addView(guideX, new FrameLayout.LayoutParams(px(1), -1, Gravity.CENTER_HORIZONTAL));
         guideY = new View(this);
-        guideY.setBackgroundColor(0x59FF4FD8);
+        guideY.setBackgroundColor(Views.a(0x59, Views.PINK));
         guideY.setVisibility(View.GONE);
         root.addView(guideY, new FrameLayout.LayoutParams(-1, px(1), Gravity.CENTER_VERTICAL));
 
@@ -1265,14 +1837,14 @@ public class HomeActivity extends Activity {
         GradientDrawable fr = new GradientDrawable();
         fr.setCornerRadius(px(10));
         fr.setStroke(px(2), Views.CYAN);
-        fr.setColor(0x143EF2FF);
+        fr.setColor(Views.a(0x14, Views.CYAN));
         editFrame.setBackground(fr);
         editFrame.setVisibility(View.GONE);
         uiBox.addView(editFrame, new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.START));
 
         editBar = text(13, TEXT);
         editBar.setPadding(px(16), px(9), px(16), px(9));
-        editBar.setBackground(rounded(0xEB060A16, 14, 0x993EF2FF));
+        editBar.setBackground(rounded(0xEB060A16, 14, Views.a(0x99, Views.CYAN)));
         editBar.setVisibility(View.GONE);
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         bl.topMargin = px(110);
