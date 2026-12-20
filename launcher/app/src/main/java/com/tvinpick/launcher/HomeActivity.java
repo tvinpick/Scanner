@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
@@ -49,6 +50,10 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
+import android.content.pm.ApplicationInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -136,6 +141,22 @@ public class HomeActivity extends Activity {
     private int editI, editMode; // режим: 0 выбор, 1 двигать, 2 размер, 3 прозрачность
     private View editFrame, guideX, guideY;
     private TextView editBar;
+    // премиум-вид
+    private LinearLayout heroBox;
+    private TextView heroKicker, heroTitle, heroSub, dockHint;
+    private FrameLayout dockWrap;
+    private View ambient, vignette;
+    private GradientDrawable ambientG;
+    private int ambientColor;
+    private ValueAnimator ambientAnim;
+    private final List<Premium.Sheen> sheens = new ArrayList<>();
+    private final List<View> selBorders = new ArrayList<>();
+    private final List<View> refls = new ArrayList<>();
+    private final Map<String, Integer> tileColors = new HashMap<>();
+    private Premium.Intro introView;
+    private Premium.Glass panelGlass, dockGlass;
+    private int heroFor = -1;
+    private boolean dockHidden;
     // функции (все выключены по умолчанию, включаются в «Вид → Функции»)
     static final int REQ_AUDIO = 2;
     private PhoneRemote remote;
@@ -278,6 +299,7 @@ public class HomeActivity extends Activity {
         ui.removeCallbacks(weatherRun);
         ui.removeCallbacks(newsRun);
         if (music != null && music.playing) music.stop(); // музыка играет только на главном экране
+        if (introView != null) introView.cancel();
         stopLive();
         super.onStop();
     }
@@ -356,6 +378,24 @@ public class HomeActivity extends Activity {
                 new int[]{0x66000006, 0x00000000, 0x00000000, 0x8C000006}));
         root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
+        ambient = new View(this);
+        ambientG = new GradientDrawable();
+        ambientG.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        ambientG.setGradientCenter(0.28f, 0.66f);
+        ambientG.setGradientRadius(px(600));
+        ambientG.setColors(new int[]{0, 0, 0});
+        ambient.setBackground(ambientG);
+        root.addView(ambient, new FrameLayout.LayoutParams(-1, -1));
+        vignette = new View(this);
+        GradientDrawable vg = new GradientDrawable();
+        vg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        vg.setGradientCenter(0.5f, 0.45f);
+        vg.setGradientRadius(px(620));
+        vg.setColors(new int[]{0x00000000, 0x00000000, 0xA6000000});
+        vignette.setBackground(vg);
+        vignette.setVisibility(premium() ? View.VISIBLE : View.GONE);
+        root.addView(vignette, new FrameLayout.LayoutParams(-1, -1));
+
         // интерфейс в безопасных полях ТВ
         uiBox = new FrameLayout(this);
         uiBox.setClipChildren(false);
@@ -379,6 +419,16 @@ public class HomeActivity extends Activity {
         dateView.setPadding(0, px(8), 0, 0);
         col.addView(timeView);
         col.addView(dateView);
+        if (premium()) {
+            timeView.setTextSize(70);
+            timeView.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
+            timeView.setLetterSpacing(-0.01f);
+            timeView.setShadowLayer(0, 0, 0, 0);
+            dateView.setTextSize(11);
+            dateView.setLetterSpacing(0.3f);
+            dateView.setTextColor(0x8CEEF4FA);
+            dateView.setPadding(0, px(10), 0, 0);
+        }
         clockBox.addView(col, new LinearLayout.LayoutParams(-2, -2));
         uiBox.addView(clockBox, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
 
@@ -415,12 +465,34 @@ public class HomeActivity extends Activity {
         fl.topMargin = px(168);
         uiBox.addView(focusName, fl);
 
+        heroBox = new LinearLayout(this);
+        heroBox.setOrientation(LinearLayout.VERTICAL);
+        heroKicker = text(11, Views.CYAN);
+        heroKicker.setLetterSpacing(0.3f);
+        heroKicker.setAllCaps(true);
+        heroKicker.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heroTitle = text(38, 0xFFEEF4FA);
+        heroTitle.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        heroTitle.setLetterSpacing(-0.01f);
+        heroTitle.setSingleLine(true);
+        heroTitle.setPadding(0, px(4), 0, 0);
+        heroSub = text(14, 0x8CEEF4FA);
+        heroSub.setSingleLine(true);
+        heroSub.setPadding(0, px(4), 0, 0);
+        heroBox.addView(heroKicker);
+        heroBox.addView(heroTitle);
+        heroBox.addView(heroSub);
+        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(px(560), -2, Gravity.TOP | Gravity.START);
+        hl.topMargin = px(112);
+        uiBox.addView(heroBox, hl);
+        if (premium()) focusName.setVisibility(View.GONE); else heroBox.setVisibility(View.GONE);
+
         // карусель
         stage = new FrameLayout(this);
         stage.setClipChildren(false);
         stage.setClipToPadding(false);
         FrameLayout.LayoutParams stl = new FrameLayout.LayoutParams(-1, px(200), Gravity.TOP);
-        stl.topMargin = px(200);
+        stl.topMargin = px(premium() ? 212 : 200);
         uiBox.addView(stage, stl);
 
         // док
@@ -429,7 +501,20 @@ public class HomeActivity extends Activity {
         dock.setPadding(px(6), px(6), px(6), px(6));
         dock.setBackground(rounded(0x8C0A0E1C, 18, 0x2E8CC8FF));
         buildDock();
-        uiBox.addView(dock, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        dockWrap = new FrameLayout(this);
+        dockWrap.setClipChildren(false);
+        dockWrap.setClipToPadding(false);
+        dockWrap.addView(dock, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        dockHint = text(10, 0x66EEF4FA);
+        dockHint.setText("▼   МЕНЮ");
+        dockHint.setLetterSpacing(0.3f);
+        dockHint.setAlpha(0f);
+        dockWrap.addView(dockHint, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        uiBox.addView(dockWrap, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        if (premium() && opt("glass")) {
+            dockGlass = new Premium.Glass(dock, root, px(16), dp);
+            dock.setBackground(dockGlass);
+        }
 
         // панель справа
         panel = new LinearLayout(this);
@@ -438,7 +523,10 @@ public class HomeActivity extends Activity {
         GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xEB141A32, 0xF2080A16});
         pg.setCornerRadius(px(20));
         pg.setStroke(px(1), 0x388CC8FF);
-        panel.setBackground(pg);
+        if (premium() && opt("glass")) {
+            panelGlass = new Premium.Glass(panel, root, px(20), dp);
+            panel.setBackground(panelGlass);
+        } else panel.setBackground(pg);
         panelTitle = text(20, 0xFFDFF6FF);
         panelTitle.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         panelTitle.setLetterSpacing(0.2f);
@@ -512,6 +600,8 @@ public class HomeActivity extends Activity {
 
         warpView = new WarpView(this);
         root.addView(warpView, new FrameLayout.LayoutParams(-1, -1));
+        introView = new Premium.Intro(this);
+        root.addView(introView, new FrameLayout.LayoutParams(-1, -1));
 
         // всплывающая подсказка
         toastView = text(13, TEXT);
@@ -530,7 +620,11 @@ public class HomeActivity extends Activity {
         t.setLetterSpacing(0.12f);
         t.setAllCaps(true);
         t.setPadding(px(10), px(6), px(10), px(6));
-        t.setBackground(rounded(0x590A0E1C, 20, stroke));
+        if (premium()) {
+            t.setBackground(null);
+            t.setLetterSpacing(0.24f);
+            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        } else t.setBackground(rounded(0x590A0E1C, 20, stroke));
         return t;
     }
 
@@ -594,6 +688,10 @@ public class HomeActivity extends Activity {
         stage.removeAllViews();
         tiles.clear();
         rings.clear();
+        sheens.clear();
+        selBorders.clear();
+        refls.clear();
+        heroFor = -1;
         tileIds.clear();
         for (String id : favs()) {
             if (id.startsWith("#") || app(id) != null) tileIds.add(id);
@@ -683,10 +781,30 @@ public class HomeActivity extends Activity {
         ringView.setVisibility(View.INVISIBLE);
         box.addView(ringView, rl);
         rings.add(ringView);
+
+        Premium.Sheen sheen = new Premium.Sheen(this);
+        card.addView(sheen, new FrameLayout.LayoutParams(-1, -1));
+        sheens.add(sheen);
+        View border = new View(this);
+        GradientDrawable bd = new GradientDrawable();
+        bd.setCornerRadius(px(18));
+        bd.setStroke(px(2), 0xE6FFFFFF);
+        border.setBackground(bd);
+        border.setVisibility(View.INVISIBLE);
+        holder.addView(border, new FrameLayout.LayoutParams(-1, -1));
+        selBorders.add(border);
+        Premium.Reflection refl = new Premium.Reflection(this, card);
+        FrameLayout.LayoutParams rfl = new FrameLayout.LayoutParams(w, Math.round(h * 0.6f), Gravity.TOP | Gravity.START);
+        rfl.leftMargin = m;
+        rfl.topMargin = m + h + px(8);
+        refl.setVisibility(premium() && opt("reflect") ? View.VISIBLE : View.GONE);
+        box.addView(refl, rfl);
+        refls.add(refl);
         return box;
     }
 
     private void layoutTiles(boolean animate) {
+        if (premium()) { layoutTilesPremium(animate); return; }
         for (int i = 0; i < tiles.size(); i++) {
             View t = tiles.get(i);
             int d = i - cur, ad = Math.abs(d);
@@ -708,10 +826,176 @@ public class HomeActivity extends Activity {
         }
     }
 
-    private void refreshFocus() {
-        for (int i = 0; i < rings.size(); i++) {
-            rings.get(i).setVisibility(i == cur && !inDock && panelKind == null ? View.VISIBLE : View.INVISIBLE);
+    /** Выбранная плитка крупно у левого края, остальные в ряд справа; нижние края на одной линии — «полу». */
+    private void layoutTilesPremium(boolean animate) {
+        float boxW = px(208) + 2 * px(3), boxH = px(117) + 2 * px(3), gap = px(22);
+        float selS = 1.25f * sizeK, othS = 0.8f * sizeK;
+        float selW = boxW * selS, othW = boxW * othS;
+        float stageW = stage.getWidth() > 0 ? stage.getWidth() : getResources().getDisplayMetrics().widthPixels - px(96);
+        for (int i = 0; i < tiles.size(); i++) {
+            View t = tiles.get(i);
+            int d = i - cur;
+            float cx;
+            if (d == 0) cx = selW / 2;
+            else if (d > 0) cx = selW + gap + (d - 1) * (othW + gap) + othW / 2;
+            else cx = d * (othW + gap) - othW / 2;
+            float sc = d == 0 ? selS : othS;
+            float x = cx - stageW / 2, y = (boxH * selS - boxH * sc) / 2;
+            float alpha = d < 0 || cx - othW / 2 > stageW ? 0f : 1f;
+            t.setTranslationZ(d == 0 ? 10 : 0);
+            t.setRotationY(0);
+            if (animate) {
+                t.animate().translationX(x).translationY(y).scaleX(sc).scaleY(sc).alpha(alpha)
+                        .setDuration(520).setInterpolator(new OvershootInterpolator(1.1f)).start();
+            } else {
+                t.setTranslationX(x);
+                t.setTranslationY(y);
+                t.setScaleX(sc);
+                t.setScaleY(sc);
+                t.setAlpha(alpha);
+            }
         }
+    }
+
+    private boolean premium() {
+        return !"classic".equals(prefs.getString("style", "premium"));
+    }
+
+    private boolean opt(String key) {
+        return prefs.getBoolean(key, true);
+    }
+
+    private int tileColor(String id) {
+        Integer c = tileColors.get(id);
+        if (c != null) return c;
+        int col;
+        if (HDMI.equals(id)) col = 0xFF40D660;
+        else if (USB.equals(id)) col = 0xFFFFC650;
+        else if (ADD.equals(id)) col = Views.CYAN;
+        else {
+            AppInfo a = app(id);
+            col = a == null ? Views.CYAN : Premium.vibrant(a.banner != null ? a.banner : a.icon, Views.CYAN);
+        }
+        tileColors.put(id, col);
+        return col;
+    }
+
+    private String kickerOf(String id) {
+        if (HDMI.equals(id)) return "Вход HDMI";
+        if (USB.equals(id)) return "USB-накопитель";
+        if (ADD.equals(id)) return "Избранное";
+        try {
+            switch (getPackageManager().getApplicationInfo(id, 0).category) {
+                case ApplicationInfo.CATEGORY_VIDEO: return "Видео";
+                case ApplicationInfo.CATEGORY_AUDIO: return "Музыка";
+                case ApplicationInfo.CATEGORY_GAME: return "Игры";
+                case ApplicationInfo.CATEGORY_IMAGE: return "Фото";
+                case ApplicationInfo.CATEGORY_SOCIAL: return "Общение";
+                case ApplicationInfo.CATEGORY_NEWS: return "Новости";
+                case ApplicationInfo.CATEGORY_PRODUCTIVITY: return "Инструменты";
+                default: return "Приложение";
+            }
+        } catch (Exception e) {
+            return "Приложение";
+        }
+    }
+
+    private String subOf(String id) {
+        if (HDMI.equals(id)) {
+            TvInputInfo t = hdmiTarget();
+            if (t == null) return "Выбери вход: Вид → Плитка HDMI";
+            return inputConnected(t) ? "Приставка подключена" : "Нет сигнала на входе";
+        }
+        if (USB.equals(id)) return usbMounted ? "Флешка вставлена · фильмы и фото" : "Вставь флешку";
+        if (ADD.equals(id)) return "Добавить приложение на главный экран";
+        long last = prefs.getLong("last_" + id, 0);
+        if (last == 0) return "Нажми OK, чтобы открыть";
+        Locale ru = new Locale("ru");
+        java.util.Calendar now = java.util.Calendar.getInstance(), then = java.util.Calendar.getInstance();
+        then.setTimeInMillis(last);
+        String hm = new SimpleDateFormat("HH:mm", ru).format(new Date(last));
+        int dd = now.get(java.util.Calendar.DAY_OF_YEAR) - then.get(java.util.Calendar.DAY_OF_YEAR);
+        boolean sameYear = now.get(java.util.Calendar.YEAR) == then.get(java.util.Calendar.YEAR);
+        if (sameYear && dd == 0) return "Открывалось сегодня в " + hm;
+        if (sameYear && dd == 1) return "Открывалось вчера в " + hm;
+        return "Открывалось " + new SimpleDateFormat("d MMMM", ru).format(new Date(last));
+    }
+
+    private void updateHero() {
+        if (!premium() || cur >= tileIds.size()) return;
+        String id = tileIds.get(cur);
+        int col = tileColor(id);
+        boolean first = heroFor < 0;
+        boolean changed = heroFor != cur;
+        heroFor = cur;
+        if (changed && !first) {
+            heroTitle.animate().cancel();
+            heroTitle.animate().alpha(0f).translationY(px(8)).setDuration(130).withEndAction(() -> {
+                heroKicker.setText(kickerOf(id));
+                heroKicker.setTextColor(col);
+                heroTitle.setText(labelOf(id));
+                heroSub.setText(subOf(id));
+                heroTitle.animate().alpha(1f).translationY(0).setDuration(450).setInterpolator(new OvershootInterpolator(1.4f)).start();
+                heroSub.setAlpha(0f);
+                heroSub.animate().alpha(1f).setStartDelay(60).setDuration(300).start();
+            }).start();
+            if (cur < sheens.size()) sheens.get(cur).run();
+        } else {
+            heroKicker.setText(kickerOf(id));
+            heroKicker.setTextColor(col);
+            heroTitle.setText(labelOf(id));
+            heroSub.setText(subOf(id));
+        }
+        if (changed) updateAmbient(col);
+    }
+
+    private void updateAmbient(int col) {
+        int target = premium() && opt("ambient") ? col : 0;
+        if (ambientAnim != null) ambientAnim.cancel();
+        int from = ambientColor;
+        ambientAnim = ValueAnimator.ofObject(new ArgbEvaluator(), from, target);
+        ambientAnim.setDuration(1100);
+        ambientAnim.addUpdateListener(a -> {
+            ambientColor = (int) a.getAnimatedValue();
+            int c = ambientColor;
+            float k = Color.alpha(c) / 255f;
+            ambientG.setColors(new int[]{Views.a(Math.round(0x52 * k), c), Views.a(Math.round(0x18 * k), c), 0});
+        });
+        ambientAnim.start();
+    }
+
+    /** Меню появляется, только когда до него доходишь. */
+    private void updateDock() {
+        boolean hide = premium() && opt("dockHide") && !inDock && !editing && panelKind == null;
+        if (hide == dockHidden && dock.getTag() != null) return;
+        dock.setTag(Boolean.TRUE);
+        dockHidden = hide;
+        if (!hide && dockGlass != null) dockGlass.setSnapshot(snap());
+        dock.animate().cancel();
+        dock.animate().alpha(hide ? 0f : 1f).translationY(hide ? px(24) : 0).setDuration(hide ? 250 : 450)
+                .setInterpolator(new OvershootInterpolator(1.2f))
+                .setUpdateListener(dockGlass != null ? a -> dock.invalidate() : null).start();
+        dockHint.animate().alpha(hide && premium() && opt("dockHide") ? 1f : 0f).setDuration(300).start();
+    }
+
+    private android.graphics.Bitmap snap() {
+        android.graphics.Bitmap vf = null;
+        if (video.getVisibility() == View.VISIBLE && video.isAvailable()) {
+            try { vf = video.getBitmap(Math.max(1, video.getWidth() / 10), Math.max(1, video.getHeight() / 10)); } catch (Exception ignored) {}
+        }
+        return Premium.snapshot(root, video, vf);
+    }
+
+    private void refreshFocus() {
+        boolean prem = premium();
+        for (int i = 0; i < rings.size(); i++) {
+            rings.get(i).setVisibility(!prem && i == cur && !inDock && panelKind == null ? View.VISIBLE : View.INVISIBLE);
+        }
+        for (int i = 0; i < selBorders.size(); i++) {
+            selBorders.get(i).setVisibility(prem && i == cur && !inDock && panelKind == null ? View.VISIBLE : View.INVISIBLE);
+        }
+        updateHero();
+        updateDock();
         refreshChips();
         focusName.setText(cur < tileIds.size() ? labelOf(tileIds.get(cur)) : "");
     }
@@ -825,6 +1109,7 @@ public class HomeActivity extends Activity {
     }
 
     private boolean doOpen(String id) {
+        if (!id.startsWith("#")) prefs.edit().putLong("last_" + id, System.currentTimeMillis()).apply();
         if (HDMI.equals(id)) return switchHdmi();
         if (USB.equals(id)) return openUsb();
         Intent i = launchIntent(id);
@@ -910,16 +1195,20 @@ public class HomeActivity extends Activity {
         panelKind = kind;
         rebuildPanel(0);
         if (panel.getVisibility() != View.VISIBLE) {
+            if (panelGlass != null) panelGlass.setSnapshot(snap());
             panel.setVisibility(View.VISIBLE);
             panel.setTranslationX(px(380));
-            panel.animate().translationX(0).setDuration(220).setInterpolator(new DecelerateInterpolator(2f)).start();
+            panel.animate().translationX(0).setDuration(premium() ? 480 : 220)
+                    .setInterpolator(premium() ? new OvershootInterpolator(0.9f) : new DecelerateInterpolator(2f))
+                    .setUpdateListener(panelGlass != null ? a -> panel.invalidate() : null).start();
         }
         refreshFocus();
     }
 
     private void closePanel() {
         panelKind = null;
-        panel.animate().translationX(px(380)).setDuration(180)
+        panel.animate().translationX(px(380)).setDuration(180).setInterpolator(new DecelerateInterpolator(2f))
+                .setUpdateListener(panelGlass != null ? a -> panel.invalidate() : null)
                 .withEndAction(() -> { if (panelKind == null) panel.setVisibility(View.GONE); }).start();
         refreshFocus();
     }
@@ -935,6 +1224,7 @@ public class HomeActivity extends Activity {
             case "feat": buildFeatPanel(); break;
             case "quick": buildQuickPanel(); break;
             case "music": buildMusicPanel(); break;
+            case "logo": buildLogoPanel(); break;
         }
         panelI = Math.max(0, Math.min(keepIndex, items.size() - 1));
         markPanel();
@@ -1073,6 +1363,19 @@ public class HomeActivity extends Activity {
         panelTitle.setText("Вид");
         panelSub.setText("Настройки главного экрана");
         item("Функции", "новости, музыка, пульт…", () -> openPanel("feat"));
+        group("// Оформление");
+        item("Стиль экрана", premium() ? "Премиум" : "Классика", () -> {
+            prefs.edit().putString("style", premium() ? "classic" : "premium").apply();
+            recreate();
+        });
+        if (premium()) {
+            toggle("Цвет от приложения", "ambient", () -> { heroFor = -1; ambientColor = 0; refreshFocus(); });
+            toggle("Матовое стекло", "glass", this::recreate);
+            toggle("Отражение плиток", "reflect", () -> {
+                for (View v : refls) v.setVisibility(opt("reflect") ? View.VISIBLE : View.GONE);
+            });
+            toggle("Меню прячется само", "dockHide", this::refreshFocus);
+        }
         group("// Эффекты");
         toggle("Гиперпрыжок при запуске", "warp", null);
         toggle("Звёзды следуют за пультом", "steer", null);
@@ -1310,7 +1613,7 @@ public class HomeActivity extends Activity {
             ui.post(() -> {
                 scanning = false;
                 media = res;
-                if ("bg".equals(panelKind)) rebuildPanel(panelI);
+                if ("bg".equals(panelKind) || "logo".equals(panelKind)) rebuildPanel(panelI);
             });
         });
     }
@@ -1377,7 +1680,7 @@ public class HomeActivity extends Activity {
         Date now = new Date();
         Locale ru = new Locale("ru");
         timeView.setText(new SimpleDateFormat("HH:mm", ru).format(now));
-        dateView.setText(new SimpleDateFormat("EEEE, d MMMM", ru).format(now));
+        dateView.setText(new SimpleDateFormat(premium() ? "EEEE  ·  d MMMM" : "EEEE, d MMMM", ru).format(now));
     }
 
     // ---------- функции ----------
@@ -1496,7 +1799,10 @@ public class HomeActivity extends Activity {
             recreate(); // экран перестраивается в новых цветах
         });
         item("Анимированное включение", onOff("intro"), () -> { setFeat("intro", !feat("intro")); rebuildPanel(panelI); });
-        if (feat("intro")) item("Показать сейчас", "", () -> { closePanel(); playIntro(); });
+        if (feat("intro")) {
+            item("Логотип", new File(getFilesDir(), "logo.png").exists() ? "своя картинка" : "кольцо света", () -> openPanel("logo"));
+            item("Показать сейчас", "", () -> { closePanel(); playIntro(); });
+        }
     }
 
     private String onOff(String k) {
@@ -1517,12 +1823,62 @@ public class HomeActivity extends Activity {
         if (panelKind != null) closePanel();
         uiBox.animate().cancel();
         uiBox.setAlpha(0f);
-        sfx.warp();
-        space.boost();
-        warpView.arrive(() -> {
-            warpView.reset();
-            uiBox.animate().alpha(1f).setDuration(600).start();
+        sfx.ok();
+        introView.play(loadLogo(), () -> uiBox.animate().alpha(1f).setDuration(800).start(), null);
+    }
+
+    private void buildLogoPanel() {
+        panelTitle.setText("Логотип");
+        panelSub.setText("Что показывать при включении ТВ. Свою картинку пришли через Send Files");
+        File logo = new File(getFilesDir(), "logo.png");
+        item("Кольцо света", logo.exists() ? "" : "✓", () -> { logo.delete(); rebuildPanel(panelI); toast("Логотип: кольцо света"); });
+        group("// Твои картинки");
+        if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            item("Разрешить доступ к файлам", "нужно один раз", () ->
+                    requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_FILES));
+            return;
+        }
+        if (media == null) { item("Ищу картинки…", "", null); scanMedia(); return; }
+        boolean any = false;
+        for (File f : media) {
+            if (isVideo(f.getName())) continue;
+            any = true;
+            item(f.getName(), where(f), () -> pickLogo(f));
+        }
+        if (!any) item("Картинок не найдено", "пришли PNG через Send Files", null);
+    }
+
+    /** Уменьшает картинку до размера логотипа и хранит у себя. */
+    private void pickLogo(File src) {
+        toast("Сохраняю логотип…");
+        worker.execute(() -> {
+            boolean ok = false;
+            try {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(src.getAbsolutePath(), o);
+                o.inSampleSize = Math.max(1, Math.max(o.outWidth, o.outHeight) / 1024);
+                o.inJustDecodeBounds = false;
+                Bitmap b = BitmapFactory.decodeFile(src.getAbsolutePath(), o);
+                if (b != null) {
+                    float k = Math.min(px(320) / (float) b.getWidth(), px(180) / (float) b.getHeight());
+                    Bitmap s = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
+                    try (OutputStream out = new FileOutputStream(new File(getFilesDir(), "logo.png"))) {
+                        ok = s.compress(Bitmap.CompressFormat.PNG, 100, out);
+                    }
+                }
+            } catch (Exception ignored) {}
+            final boolean done = ok;
+            ui.post(() -> {
+                toast(done ? "Логотип сохранён" : "Не удалось открыть картинку");
+                if ("logo".equals(panelKind)) rebuildPanel(panelI);
+            });
         });
+    }
+
+    private Bitmap loadLogo() {
+        File f = new File(getFilesDir(), "logo.png");
+        return f.exists() ? BitmapFactory.decodeFile(f.getAbsolutePath()) : null;
     }
 
     // --- быстрое меню
@@ -1822,8 +2178,9 @@ public class HomeActivity extends Activity {
         lay.add("status", "Сеть и флешка", true, usbPill, netPill);
         lay.add("news", "Новости", true, newsBox);
         lay.add("music", "Сейчас играет", true, nowBox);
+        lay.add("hero", "Название приложения", true, heroBox);
         lay.add("tiles", "Плитки", false, focusName, stage);
-        lay.add("dock", "Меню", false, dock);
+        lay.add("dock", "Меню", false, dockWrap);
 
         guideX = new View(this);
         guideX.setBackgroundColor(Views.a(0x59, Views.PINK));
@@ -1994,7 +2351,7 @@ public class HomeActivity extends Activity {
     private void enterSaver() {
         if (saver || editing || panelKind != null || !started) return;
         saver = true;
-        for (View v : new View[]{stage, dock, focusName, statusBox}) v.animate().alpha(0f).setDuration(800).start();
+        for (View v : new View[]{stage, dockWrap, focusName, heroBox, statusBox}) v.animate().alpha(0f).setDuration(800).start();
         clockBox.animate().alpha(1f).setDuration(800).start(); // в заставке часы видны, даже если скрыты на экране
         float dx = (uiBox.getWidth() - uiBox.getPaddingLeft() - uiBox.getPaddingRight() - clockBox.getWidth()) / 2f;
         float dy = (uiBox.getHeight() - uiBox.getPaddingTop() - uiBox.getPaddingBottom()) * 0.42f - clockBox.getHeight() / 2f;
@@ -2005,7 +2362,7 @@ public class HomeActivity extends Activity {
         boolean was = saver;
         saver = false;
         long d = animate ? 400 : 0;
-        for (View v : new View[]{stage, dock, focusName, statusBox}) {
+        for (View v : new View[]{stage, dockWrap, focusName, heroBox, statusBox}) {
             float to = v == statusBox ? 1f : lay.alphaOf(v);
             v.animate().cancel();
             if (d == 0) v.setAlpha(to); else v.animate().alpha(to).setDuration(d).start();

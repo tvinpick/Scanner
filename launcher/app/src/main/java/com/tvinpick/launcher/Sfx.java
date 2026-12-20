@@ -9,7 +9,7 @@ import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/** Тихие «космические» звуки интерфейса. Звуки синтезируются при первом запуске, без файлов в APK. */
+/** Тихие мягкие звуки интерфейса. Звуки синтезируются при первом запуске, без файлов в APK. */
 final class Sfx {
     private static final int RATE = 22050;
     private final SoundPool pool;
@@ -23,9 +23,10 @@ final class Sfx {
                 .build();
         pool = new SoundPool.Builder().setMaxStreams(3).setAudioAttributes(aa).build();
         File dir = c.getCacheDir();
-        move = load(dir, "sfx_move", 1400, 1100, 45, 0.30f, 0);
-        ok = load(dir, "sfx_ok", 600, 1200, 120, 0.40f, 2);
-        back = load(dir, "sfx_back", 900, 450, 110, 0.35f, 0);
+        // мягкие короткие щелчки: чистый синус с быстрым затуханием
+        move = load(dir, "sfx2_move", 880, 520, 90, 0.20f, 0);
+        ok = load(dir, "sfx2_ok", 660, 990, 150, 0.24f, 0);
+        back = load(dir, "sfx2_back", 700, 420, 120, 0.20f, 0);
         warp = load(dir, "sfx_warp", 120, 1800, 900, 0.30f, 1);
     }
 
