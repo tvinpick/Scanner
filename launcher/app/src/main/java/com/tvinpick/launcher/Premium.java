@@ -35,8 +35,16 @@ final class Premium {
         try {
             Bitmap b = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
-            d.setBounds(0, 0, 32, 18);
-            d.draw(c);
+            Drawable copy = d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : null;
+            if (copy != null) {
+                copy.setBounds(0, 0, 32, 18);
+                copy.draw(c);
+            } else {
+                android.graphics.Rect old = d.copyBounds(); // без копии — вернуть размеры обратно
+                d.setBounds(0, 0, 32, 18);
+                d.draw(c);
+                d.setBounds(old);
+            }
             float[] hsv = new float[3];
             double sx = 0, sy = 0, wsum = 0, vsum = 0;
             for (int y = 0; y < 18; y++) {
@@ -114,39 +122,52 @@ final class Premium {
 
     static final class Reflection extends View {
         private final View src;
-        private final Paint mask = new Paint();
-        private final Path corner = new Path();
-        private float strength = 0.17f;
+        private Bitmap cache;
+        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
 
         Reflection(Context c, View src) {
             super(c);
             this.src = src;
+        }
+
+        /** Сбросить картинку, если плитка изменилась. */
+        void refresh() {
+            cache = null;
+            invalidate();
+        }
+
+        private Bitmap build(int w, int h) {
+            int sw = src.getWidth(), sh = src.getHeight();
+            if (sw == 0 || sh == 0 || w == 0 || h == 0) return null;
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            float rad = 18 * getResources().getDisplayMetrics().density;
+            Path corner = new Path();
+            c.save();
+            c.translate(0, sh);
+            c.scale(1f, -1f);
+            corner.addRoundRect(0, 0, sw, sh, rad, rad, Path.Direction.CW);
+            c.clipPath(corner);
+            try { src.draw(c); } catch (Exception e) { return null; }
+            c.restore();
+            Paint mask = new Paint();
             mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            mask.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x2EFFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.9f}, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, mask);
+            return b;
         }
 
         @Override
         protected void onSizeChanged(int w, int h, int ow, int oh) {
-            int a = Math.round(strength * 255);
-            mask.setShader(new LinearGradient(0, 0, 0, h, new int[]{(a << 24) | 0xFFFFFF, 0x00FFFFFF},
-                    new float[]{0f, 0.85f}, Shader.TileMode.CLAMP));
+            cache = null;
         }
 
         @Override
         protected void onDraw(Canvas c) {
-            int w = getWidth(), h = getHeight(), sh = src.getHeight();
-            if (w == 0 || sh == 0) return;
-            int layer = c.saveLayer(0, 0, w, h, null);
-            c.save();
-            c.translate(0, sh);
-            c.scale(1f, -1f);
-            float rad = 18 * getResources().getDisplayMetrics().density;
-            corner.reset();
-            corner.addRoundRect(0, 0, src.getWidth(), sh, rad, rad, Path.Direction.CW);
-            c.clipPath(corner); // у отражения такие же скруглённые углы, как у плитки
-            src.draw(c);
-            c.restore();
-            c.drawRect(0, 0, w, h, mask);
-            c.restoreToCount(layer);
+            if (cache == null) cache = build(getWidth(), getHeight());
+            if (cache == null) { postInvalidateDelayed(300); return; } // плитка ещё не разложена
+            c.drawBitmap(cache, 0, 0, p);
         }
     }
 

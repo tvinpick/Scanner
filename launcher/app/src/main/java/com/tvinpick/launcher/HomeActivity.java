@@ -483,7 +483,7 @@ public class HomeActivity extends Activity {
         heroBox.addView(heroTitle);
         heroBox.addView(heroSub);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(px(560), -2, Gravity.TOP | Gravity.START);
-        hl.topMargin = px(112);
+        hl.topMargin = px(123);
         uiBox.addView(heroBox, hl);
         if (premium()) focusName.setVisibility(View.GONE); else heroBox.setVisibility(View.GONE);
 
@@ -492,7 +492,7 @@ public class HomeActivity extends Activity {
         stage.setClipChildren(false);
         stage.setClipToPadding(false);
         FrameLayout.LayoutParams stl = new FrameLayout.LayoutParams(-1, px(200), Gravity.TOP);
-        stl.topMargin = px(premium() ? 212 : 200);
+        stl.topMargin = px(premium() ? 198 : 200);
         uiBox.addView(stage, stl);
 
         // док
@@ -510,7 +510,9 @@ public class HomeActivity extends Activity {
         dockHint.setLetterSpacing(0.3f);
         dockHint.setAlpha(0f);
         dockWrap.addView(dockHint, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        uiBox.addView(dockWrap, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        FrameLayout.LayoutParams dwl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        if (premium() && feat("news")) dwl.bottomMargin = px(34); // над строкой новостей
+        uiBox.addView(dockWrap, dwl);
         if (premium() && opt("glass")) {
             dockGlass = new Premium.Glass(dock, root, px(16), dp);
             dock.setBackground(dockGlass);
@@ -572,7 +574,7 @@ public class HomeActivity extends Activity {
         newsBox.addView(badge, new LinearLayout.LayoutParams(-2, -2));
         newsBox.addView(newsView, new LinearLayout.LayoutParams(0, -2, 1f));
         FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        nl.bottomMargin = px(66);
+        nl.bottomMargin = px(premium() ? 0 : 66); // в премиум-виде меню спрятано, новости — по нижнему краю
         newsBox.setVisibility(feat("news") ? View.VISIBLE : View.GONE);
         uiBox.addView(newsBox, nl);
 
@@ -794,7 +796,7 @@ public class HomeActivity extends Activity {
         holder.addView(border, new FrameLayout.LayoutParams(-1, -1));
         selBorders.add(border);
         Premium.Reflection refl = new Premium.Reflection(this, card);
-        FrameLayout.LayoutParams rfl = new FrameLayout.LayoutParams(w, Math.round(h * 0.6f), Gravity.TOP | Gravity.START);
+        FrameLayout.LayoutParams rfl = new FrameLayout.LayoutParams(w, Math.round(h * 0.45f), Gravity.TOP | Gravity.START);
         rfl.leftMargin = m;
         rfl.topMargin = m + h + px(8);
         refl.setVisibility(premium() && opt("reflect") ? View.VISIBLE : View.GONE);
@@ -884,6 +886,13 @@ public class HomeActivity extends Activity {
         if (HDMI.equals(id)) return "Вход HDMI";
         if (USB.equals(id)) return "USB-накопитель";
         if (ADD.equals(id)) return "Избранное";
+        String known = KNOWN_KICKERS.get(id);
+        if (known != null) return known;
+        String low = id.toLowerCase(Locale.ROOT);
+        if (low.contains("youtube")) return "Видео";
+        if (low.contains("sendfiles")) return "Передача файлов";
+        if (low.contains("videocaster") || low.contains("webvideo")) return "Трансляция";
+        if (low.contains("lernzeit")) return "Учебная игра";
         try {
             switch (getPackageManager().getApplicationInfo(id, 0).category) {
                 case ApplicationInfo.CATEGORY_VIDEO: return "Видео";
@@ -898,6 +907,12 @@ public class HomeActivity extends Activity {
         } catch (Exception e) {
             return "Приложение";
         }
+    }
+
+    private static final Map<String, String> KNOWN_KICKERS = new HashMap<>();
+    static {
+        KNOWN_KICKERS.put("com.google.android.youtube.tv", "Видео");
+        KNOWN_KICKERS.put("com.instantbits.cast.webvideo", "Трансляция");
     }
 
     private String subOf(String id) {
@@ -1776,6 +1791,9 @@ public class HomeActivity extends Activity {
         item("Новости «Байройт 24»", onOff("news"), () -> {
             setFeat("news", !feat("news"));
             newsBox.setVisibility(feat("news") ? View.VISIBLE : View.GONE);
+            FrameLayout.LayoutParams dw = (FrameLayout.LayoutParams) dockWrap.getLayoutParams();
+            dw.bottomMargin = premium() && feat("news") ? px(34) : 0;
+            dockWrap.setLayoutParams(dw);
             if (feat("news")) { loadNews(true); ui.removeCallbacks(newsRun); ui.postDelayed(newsRun, 30 * 60_000); }
             else ui.removeCallbacks(newsRun);
             lay.applyAll(false);
