@@ -604,7 +604,7 @@ public class HomeActivity extends Activity {
             resetIdle();
             if (saver) {
                 exitSaver(true);
-                return true; // первое нажатие только будит экран
+                if (ok || back || arrow) return true; // кнопки навигации только будят экран; громкость работает как обычно
             }
         }
         if (!ok && !back && !arrow) return super.dispatchKeyEvent(e);
