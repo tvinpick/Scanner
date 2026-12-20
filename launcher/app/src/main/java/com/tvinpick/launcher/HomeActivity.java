@@ -481,13 +481,20 @@ public class HomeActivity extends Activity {
     }
 
     private FrameLayout makeTile(String id) {
-        int w = px(208), h = px(117);
+        int w = px(208), h = px(117), m = px(3);
         FrameLayout box = new FrameLayout(this);
         box.setClipChildren(false);
         box.setClipToPadding(false);
         box.setOutlineProvider(null);
-        box.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
+        box.setLayoutParams(new FrameLayout.LayoutParams(w + 2 * m, h + 2 * m, Gravity.CENTER));
         box.setCameraDistance(8000 * dp);
+
+        // Плитка рисуется в отдельный слой с прозрачной каймой: при повороте в 3D
+        // края сглаживаются, без «лесенки».
+        FrameLayout holder = new FrameLayout(this);
+        holder.setPadding(m, m, m, m);
+        holder.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        box.addView(holder, new FrameLayout.LayoutParams(-1, -1));
 
         FrameLayout card = new FrameLayout(this);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x2EFFFFFF, 0x0DFFFFFF});
@@ -496,7 +503,7 @@ public class HomeActivity extends Activity {
         else g.setStroke(px(1), 0x29FFFFFF);
         card.setBackground(g);
         card.setClipToOutline(true);
-        box.addView(card, new FrameLayout.LayoutParams(-1, -1));
+        holder.addView(card, new FrameLayout.LayoutParams(-1, -1));
 
         AppInfo a = id.startsWith("#") ? null : app(id);
         if (a != null && a.banner != null) {
@@ -542,8 +549,8 @@ public class HomeActivity extends Activity {
         float inset = px(14);
         Views.NeonFrame ringView = new Views.NeonFrame(this, inset, px(18));
         FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(w + 2 * (int) inset, h + 2 * (int) inset);
-        rl.leftMargin = -(int) inset;
-        rl.topMargin = -(int) inset;
+        rl.leftMargin = m - (int) inset;
+        rl.topMargin = m - (int) inset;
         ringView.setVisibility(View.INVISIBLE);
         box.addView(ringView, rl);
         rings.add(ringView);
@@ -804,7 +811,7 @@ public class HomeActivity extends Activity {
         panelTitle.setText("Приложения");
         panelSub.setText("OK — добавить в избранное или убрать");
         group("// Специальные плитки");
-        favItem(HDMI, "HDMI · " + hdmiLabel());
+        favItem(HDMI, "HDMI".equals(hdmiLabel()) ? "Вход HDMI" : "Вход HDMI · " + hdmiLabel());
         favItem(USB, "Флешка");
         group("// Установленные");
         if (!appsLoaded) item("Загружаю список…", "", null);
