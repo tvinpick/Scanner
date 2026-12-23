@@ -73,6 +73,7 @@ final class LiveScene {
             case "glass": glass(); break;
             case "metal": metal(); break;
             case "music": music(); break;
+            case "newyear": newyear(); break;
             default: kids();
         }
     }
@@ -254,6 +255,55 @@ final class LiveScene {
         }
     }
 
+    /** Новый год: картинка с венком рисуется как обычный фон, сверху снег и стрелки. */
+    boolean overlay() {
+        return "newyear".equals(kind);
+    }
+
+    private void newyear() {
+        points(150);
+        for (int i = 0; i < 150; i++) {
+            ax[i] = rand() * W; ay[i] = rand() * H; ar[i] = .8f + rand() * 2.4f; av[i] = 14 + ar[i] * 12; aph[i] = rand() * 7;
+        }
+    }
+
+    static final float CLOCK_X = 790, CLOCK_Y = 230;
+
+    private void drawNewYear(Canvas c, float t, float dt) {
+        p.setColor(0xd0f4f8ff);
+        for (int i = 0; i < ax.length; i++) {
+            ay[i] += av[i] * dt;
+            ax[i] += (float) Math.sin(t * .8f + aph[i]) * 10 * dt;
+            if (ay[i] > H + 5) { ay[i] = -5; ax[i] = rand() * W; }
+            c.drawCircle(ax[i], ay[i], ar[i], p);
+        }
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        float sec = now.get(java.util.Calendar.SECOND) + now.get(java.util.Calendar.MILLISECOND) / 1000f;
+        float min = now.get(java.util.Calendar.MINUTE) + sec / 60;
+        float hour = now.get(java.util.Calendar.HOUR) + min / 60;
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStyle(Paint.Style.STROKE);
+        hand(c, hour * 30, 52, 6.5f, 0xff2b2825, 12);
+        hand(c, min * 6, 78, 4.5f, 0xff2b2825, 14);
+        hand(c, sec * 6, 84, 1.6f, 0xffa3121c, 20);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xffa3121c);
+        c.drawCircle(CLOCK_X, CLOCK_Y, 5, p);
+        p.setColor(0xffe9dcc4);
+        c.drawCircle(CLOCK_X, CLOCK_Y, 1.8f, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    private void hand(Canvas c, float degrees, float length, float width, int color, float tail) {
+        double a = Math.toRadians(degrees - 90);
+        float dx = (float) Math.cos(a), dy = (float) Math.sin(a);
+        p.setStrokeWidth(width);
+        p.setColor(0x47000000);
+        c.drawLine(CLOCK_X - dx * tail + 1.5f, CLOCK_Y - dy * tail + 2.5f, CLOCK_X + dx * length + 1.5f, CLOCK_Y + dy * length + 2.5f, p);
+        p.setColor(color);
+        c.drawLine(CLOCK_X - dx * tail, CLOCK_Y - dy * tail, CLOCK_X + dx * length, CLOCK_Y + dy * length, p);
+    }
+
     // ---------- кадр ----------
 
     void draw(Canvas c, float t, float dt) {
@@ -265,6 +315,7 @@ final class LiveScene {
             case "glass": drawGlass(c, t); break;
             case "metal": drawStone(c, t, 7, .35f, 1800, 260, -.5f); break;
             case "music": drawMusic(c, t); break;
+            case "newyear": drawNewYear(c, t, dt); break;
             default: drawKids(c, t, dt);
         }
     }
@@ -592,6 +643,7 @@ final class LiveScene {
             case "eq": eqClock(c, text, t, p); return true;
             case "kids": bouncy(c, text, t, p, face, true); return true;
             case "water": bouncy(c, text, t, p, face, false); return true;
+            case "hidden": return true; // часы на картинке темы
             default: return false;
         }
     }

@@ -83,19 +83,53 @@ final class ThemeGallery {
         new Spec("Стекло", 0xffc56aff, 0xffffffff, R.drawable.live_base, 0),
         new Spec("Металл", 0xffff7a1a, 0xffd7dde3, R.drawable.live_base, 0),
         new Spec("Музыка", 0xffff3d7f, 0xffffc2d6, R.drawable.live_base, 0),
-        new Spec("Детская", 0xffffd93b, 0xffffffff, R.drawable.live_base, 0)
+        new Spec("Детская", 0xffffd93b, 0xffffffff, R.drawable.live_base, 0),
+        // Рамки, строгие фоны, природа и новогодняя тема с живыми стрелками
+        new Spec("Рамка · Изумруд", 0xff2dffb0, 0xffd2fff0, R.drawable.frame_emerald_back, R.drawable.frame_emerald_front),
+        new Spec("Рамка · Пламя", 0xffff8a2a, 0xffffe0c4, R.drawable.frame_flame_back, R.drawable.frame_flame_front),
+        new Spec("Рамка · Лёд", 0xff5fd2ff, 0xffe6f8ff, R.drawable.frame_ice_back, R.drawable.frame_ice_front),
+        new Spec("Рамка · Рубин", 0xffff3f7a, 0xffffd6e2, R.drawable.frame_ruby_back, R.drawable.frame_ruby_front),
+        new Spec("Рамка · Золото", 0xffffd27a, 0xfffff1d0, R.drawable.frame_gold_back, R.drawable.frame_gold_front),
+        new Spec("Рамка · Сияние", 0xffb46bff, 0xffe6dcff, R.drawable.frame_aurora_back, R.drawable.frame_aurora_front),
+        new Spec("Рамка · Океан", 0xff22e0ff, 0xffd8f4ff, R.drawable.frame_ocean_back, R.drawable.frame_ocean_front),
+        new Spec("Рамка · Графит", 0xffe8edf2, 0xffe8edf2, R.drawable.frame_graphite_back, R.drawable.frame_graphite_front),
+        new Spec("Шёлк", 0xffb9a6ff, 0xffe4e2ee, R.drawable.bg_silk, 0),
+        new Spec("Полосы", 0xffd04a5a, 0xffe6e2e2, R.drawable.bg_stripes, 0),
+        new Spec("Плитки", 0xff5fb7c2, 0xffd6eef0, R.drawable.bg_squares, 0),
+        new Spec("Сеть", 0xffff7a3a, 0xffece6e0, R.drawable.bg_web, 0),
+        new Spec("Скорость", 0xffff6a2a, 0xffdbe6ff, R.drawable.bg_speed, 0),
+        new Spec("Волокна", 0xffc9733a, 0xffe6e2dc, R.drawable.bg_fibers, 0),
+        new Spec("Дым", 0xffd9dde2, 0xffe6e8ea, R.drawable.bg_smoke, 0),
+        new Spec("Галька", 0xffe09a3a, 0xffe6e4e0, R.drawable.bg_pebbles, 0),
+        new Spec("Кубы", 0xff6fb7a8, 0xffe0e6ea, R.drawable.bg_cubes, 0),
+        new Spec("Пересечение", 0xffd9c8b8, 0xffe6efee, R.drawable.bg_cross, 0),
+        new Spec("Плоскости", 0xff7fa6e8, 0xffdfe6f2, R.drawable.bg_planes, 0),
+        new Spec("Ромбы", 0xffd0d2d6, 0xffe8e8ea, R.drawable.bg_argyle, 0),
+        new Spec("Спираль", 0xffc03cff, 0xffeedcff, R.drawable.bg_spiral, 0),
+        new Spec("Соты", 0xffff9a1a, 0xffffe6c8, R.drawable.bg_honeycomb, 0),
+        new Spec("Куб", 0xff7fa8ff, 0xffdbe4f6, R.drawable.bg_cube, 0),
+        new Spec("Мостовая", 0xffff4a5a, 0xffffe0e2, R.drawable.bg_tiles3d, 0),
+        new Spec("Коридор", 0xff4a7aff, 0xffe0e6f2, R.drawable.bg_corridor, 0),
+        new Spec("Трава", 0xffd8ff6a, 0xffffffff, R.drawable.bg_grass, 0),
+        new Spec("Ручей", 0xfffff0b0, 0xffffffff, R.drawable.bg_stream, 0),
+        new Spec("Море", 0xff2fd1c4, 0xffffffff, R.drawable.bg_beach, 0),
+        new Spec("Новый год", 0xffd8343e, 0xfff4efe4, R.drawable.bg_newyear, 0)
     };
 
     /** Первая из тем Оболочки. */
     static final int FIRST_CLAUDE = 10;
     private static final String[] FX = {
         "leaves", "sweep", "sweep", "sweep", "embers", "sweepdust", "sweep", "drift", "breathe", "pulsedust",
-        null, null, null, null, null, null, null, null
+        null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null
     };
 
     /** Первая тематическая живая тема. */
     static final int FIRST_LIVE = 20;
-    private static final String[] LIVE = {"space", "forest", "water", "granite", "glass", "metal", "music", "kids"};
+    private static final String[] LIVE = {
+        "space", "forest", "water", "granite", "glass", "metal", "music", "kids",
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "newyear"
+    };
 
     /** Живой фон темы или null. */
     static String live(int id) {
@@ -104,7 +138,10 @@ final class ThemeGallery {
 
     private static final String[] CLOCK = {
         "thin", "thin", "anton", "cond", "anton", "anton", "cond", "thin", "cardo", "thin",
-        "dot", "forest", "water", "granite", "glass", "metal", "eq", "kids"
+        "dot", "forest", "water", "granite", "glass", "metal", "eq", "kids",
+        "thin", "thin", "thin", "thin", "thin", "thin", "thin", "thin",
+        "thin", "cond", "thin", "anton", "cond", "thin", "thin", "anton", "cond", "cond", "thin", "anton", "thin", "anton", "cond", "anton", "thin", "thin", "thin", "thin",
+        "hidden"
     };
 
     /** Шрифт часов темы Оболочки или null — тогда прежние цифры Авроры. */
@@ -303,12 +340,17 @@ final class ThemeGallery {
         ink.setTextSize(15);
         ink.setColor(color);
         c.drawText(name(choice) + (choice == shown.id ? "" : " …"), 208, 498, ink);
-        float x0 = 480 - (STYLES.length - 1) * 6f;
-        for (int i = 0; i < STYLES.length; i++) {
-            int id = (i + FIRST_SCENE) % STYLES.length;
-            ink.setColor(id == choice ? accent(id) : 0xff59616d);
-            c.drawCircle(x0 + 12 * i, 526, id == choice ? 3.6f : 2.2f, ink);
-        }
+        // тем много: вместо ряда точек — номер темы и полоска прогресса
+        int place = (choice - FIRST_SCENE + STYLES.length) % STYLES.length;
+        ink.setColor(0xff3a414c);
+        c.drawRoundRect(330, 518, 630, 521, 2, 2, ink);
+        ink.setColor(color);
+        c.drawRoundRect(330, 518, 330 + 300f * (place + 1) / STYLES.length, 521, 2, 2, ink);
+        ink.setTextSize(12);
+        ink.setColor(0xffc8ced8);
+        ink.setTextAlign(Paint.Align.CENTER);
+        c.drawText((place + 1) + " / " + STYLES.length, 480, 534, ink);
+        ink.setTextAlign(Paint.Align.LEFT);
         ink.setTextSize(13);
         ink.setColor(0xffebeff6);
         ink.setTextAlign(Paint.Align.RIGHT);

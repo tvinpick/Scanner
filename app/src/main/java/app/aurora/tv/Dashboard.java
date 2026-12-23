@@ -659,6 +659,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             } else if (!custom && liveScene != null) {
                 float dt = liveMoving && liveLast > 0 ? Math.min(.1f, (now - liveLast) / 1000f) : 0;
                 liveLast = liveMoving ? now : 0;
+                if (liveScene.overlay()) layer(c, scene.base, 1, 0, 0);
                 liveScene.draw(c, liveMoving ? now / 1000f % 100000 : 3, dt);
             } else {
                 if (!custom) p.setColorFilter(scene.filter);

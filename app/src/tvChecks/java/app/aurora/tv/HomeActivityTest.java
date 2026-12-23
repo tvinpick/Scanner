@@ -805,6 +805,29 @@ public class HomeActivityTest {
     }
 
     @Test
+    public void newYearAndNewBackgroundsOpen() throws Exception {
+        openGallery();
+        for (int i = 0; i < 5; i++) {
+            press(21);
+            awaitScene();
+        }
+        assertEquals("newyear", ThemeGallery.live(screen.gallery.scene().id));
+        capture("NewYear");
+        for (int i = 0; i < 9; i++) {
+            press(21);
+            awaitScene();
+        }
+        capture("Beach");
+        for (int i = 0; i < 12; i++) {
+            press(21);
+            awaitScene();
+        }
+        capture("Spiral");
+        press(23);
+        assertEquals(ThemeGallery.FIRST_LIVE + 22, prefs().getInt("theme", -1));
+    }
+
+    @Test
     public void themesCancelKeepsPhotoAndRapidSelectionCommitsOnlyLast() throws Exception {
         Bitmap image = Bitmap.createBitmap(64, 36, Bitmap.Config.ARGB_8888);
         image.eraseColor(Color.BLUE);
