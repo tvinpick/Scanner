@@ -886,6 +886,12 @@ public class HomeActivityTest {
         assertTrue(again.parts.get("countdown").available());
     }
 
+    /** Докрутить плавную прокрутку: в тесте кадры идут только при отрисовке. */
+    private void settle(ThemeGrid grid) {
+        Canvas c = new Canvas(Bitmap.createBitmap(1920, 1080, Bitmap.Config.RGB_565));
+        for (int i = 0; i < 40; i++) grid.draw(c);
+    }
+
     private ThemeGrid openGrid() throws Exception {
         activity.remote("menu");
         press(20);
@@ -919,6 +925,7 @@ public class HomeActivityTest {
         capture("GridClassic");
         for (int i = 0; i < 40; i++) press(19);
         assertEquals("newyear", ThemeGallery.live(grid.selected()));
+        settle(grid);
         capture("GridTop");
         press(20);
         assertEquals(ThemeGallery.FIRST_LIVE, grid.selected());
@@ -926,6 +933,7 @@ public class HomeActivityTest {
         press(20);
         assertEquals(ThemeGallery.FIRST_LIVE + 6, grid.selected());
         for (int i = 0; i < 4; i++) press(20);
+        settle(grid);
         capture("GridStrict");
         press(4);
         assertFalse(grid.open());
@@ -981,6 +989,15 @@ public class HomeActivityTest {
         screen.updateNight();
         assertTrue(screen.night());
         capture("NightHome");
+        ReflectionHelpers.callInstanceMethod(activity, "nightMenu");
+        capture("NightMenu");
+        press(20);
+        press(23);
+        assertEquals((hour + 1) % 24, prefs().getInt("nightFrom", -1));
+        assertFalse(screen.night());
+        prefs().edit().putBoolean("remote", true).putBoolean("reminders", true).commit();
+        ReflectionHelpers.callInstanceMethod(activity, "phone");
+        capture("PhoneMenu");
     }
 
     @Test
@@ -1016,6 +1033,7 @@ public class HomeActivityTest {
         card.layout(0, 0, 720, card.getMeasuredHeight());
         Bitmap image = Bitmap.createBitmap(720, card.getHeight(), Bitmap.Config.ARGB_8888);
         card.draw(new Canvas(image));
+        writeImage(image, "ReminderCard");
         shadowOf(android.os.Looper.getMainLooper()).idleFor(25, TimeUnit.SECONDS);
         assertNull(ReflectionHelpers.getField(reminders, "card"));
         reminders.check();
@@ -1063,6 +1081,7 @@ public class HomeActivityTest {
         assertTrue(panel.open());
         assertSame(image, screen.photo);
         assertEquals("content://test/photo", prefs().getString("wall", ""));
+        press(20);
         press(23);
         for (int i = 0; i < 15; i++) activity.remote("right");
         activity.remote("ok");
@@ -1146,6 +1165,7 @@ public class HomeActivityTest {
         press(20);
         press(20);
         press(23);
+        press(20);
         press(20);
         press(23);
         assertTrue(prefs().getBoolean("live", false));

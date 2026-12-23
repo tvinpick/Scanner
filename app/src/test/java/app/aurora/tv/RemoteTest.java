@@ -102,6 +102,8 @@ public class RemoteTest {
                     public String appKey() { return "12345678"; }
                     public String load() { return saved[0]; }
                     public boolean save(String body) { saved[0] = body; return true; }
+                    public String settings() { return "{\"aurora\":1}"; }
+                    public boolean settings(String body) { return body.equals("{\"aurora\":1}"); }
                 });
         thread = new Thread(server::serve);
         thread.start();
@@ -109,5 +111,9 @@ public class RemoteTest {
         assertTrue(raw("POST /planner/set", "{\"notes\":[]}").startsWith("HTTP/1.1 200"));
         assertEquals("{\"notes\":[]}", saved[0]);
         assertTrue(raw("POST /planner/get", "").contains("{\"notes\":[]}"));
+        assertTrue(raw("POST /settings/get", "").contains("{\"aurora\":1}"));
+        assertTrue(raw("POST /settings/set", "{\"aurora\":1}").startsWith("HTTP/1.1 200"));
+        assertTrue(raw("POST /settings/set", "x").startsWith("HTTP/1.1 400"));
+        assertEquals("{\"notes\":[]}", saved[0]);
     }
 }
