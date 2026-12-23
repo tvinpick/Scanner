@@ -110,9 +110,6 @@ final class ThemeGallery {
         new Spec("Куб", 0xff7fa8ff, 0xffdbe4f6, R.drawable.bg_cube, 0),
         new Spec("Мостовая", 0xffff4a5a, 0xffffe0e2, R.drawable.bg_tiles3d, 0),
         new Spec("Коридор", 0xff4a7aff, 0xffe0e6f2, R.drawable.bg_corridor, 0),
-        new Spec("Трава", 0xffd8ff6a, 0xffffffff, R.drawable.bg_grass, 0),
-        new Spec("Ручей", 0xfffff0b0, 0xffffffff, R.drawable.bg_stream, 0),
-        new Spec("Море", 0xff2fd1c4, 0xffffffff, R.drawable.bg_beach, 0),
         new Spec("Новый год", 0xffd8343e, 0xfff4efe4, R.drawable.bg_newyear, 0)
     };
 
@@ -121,14 +118,14 @@ final class ThemeGallery {
     private static final String[] FX = {
         "leaves", "sweep", "sweep", "sweep", "embers", "sweepdust", "sweep", "drift", "breathe", "pulsedust",
         null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null
     };
 
     /** Первая тематическая живая тема. */
     static final int FIRST_LIVE = 20;
     private static final String[] LIVE = {
         "space", "forest", "water", "granite", "glass", "metal", "music", "kids",
-        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "newyear"
+        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "newyear"
     };
 
     /** Живой фон темы или null. */
@@ -140,7 +137,7 @@ final class ThemeGallery {
         "thin", "thin", "anton", "cond", "anton", "anton", "cond", "thin", "cardo", "thin",
         "dot", "forest", "water", "granite", "glass", "metal", "eq", "kids",
         "thin", "thin", "thin", "thin", "thin", "thin", "thin", "thin",
-        "thin", "cond", "thin", "anton", "cond", "thin", "thin", "anton", "cond", "cond", "thin", "anton", "thin", "anton", "cond", "anton", "thin", "thin", "thin", "thin",
+        "thin", "cond", "thin", "anton", "cond", "thin", "thin", "anton", "cond", "cond", "thin", "anton", "thin", "anton", "cond", "anton", "thin",
         "hidden"
     };
 

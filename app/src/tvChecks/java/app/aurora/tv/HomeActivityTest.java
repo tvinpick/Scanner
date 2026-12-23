@@ -815,9 +815,9 @@ public class HomeActivityTest {
         capture("NewYear");
         press(21);
         awaitScene();
-        assertEquals(55, screen.gallery.scene().id);
-        capture("Beach");
-        for (int i = 0; i < 7; i++) {
+        assertEquals(52, screen.gallery.scene().id);
+        capture("Corridor");
+        for (int i = 0; i < 4; i++) {
             press(21);
             awaitScene();
         }
