@@ -74,17 +74,37 @@ final class ThemeGallery {
         new Spec("Грань", 0xffb6ff3c, 0xffe4ffb8, R.drawable.mytheme_facet, 0),
         new Spec("Волна", 0xffb08cff, 0xffe3d8ff, R.drawable.mytheme_wave, 0),
         new Spec("Шёлк", 0xffff5a72, 0xffffd0d8, R.drawable.mytheme_silk, 0),
-        new Spec("Ореол", 0xffffc861, 0xffffe6b8, R.drawable.mytheme_halo, 0)
+        new Spec("Ореол", 0xffffc861, 0xffffe6b8, R.drawable.mytheme_halo, 0),
+        // Тематические живые темы: фон рисует LiveScene, картинка — только заглушка на первый кадр
+        new Spec("Космос", 0xff7ef9ff, 0xffcfefff, R.drawable.live_base, 0),
+        new Spec("Лес", 0xffe9b765, 0xfff4e6c8, R.drawable.live_base, 0),
+        new Spec("Вода", 0xff7fe3ff, 0xffe8fbff, R.drawable.live_base, 0),
+        new Spec("Гранит", 0xffd9b25a, 0xffcfc8bb, R.drawable.live_base, 0),
+        new Spec("Стекло", 0xffc56aff, 0xffffffff, R.drawable.live_base, 0),
+        new Spec("Металл", 0xffff7a1a, 0xffd7dde3, R.drawable.live_base, 0),
+        new Spec("Музыка", 0xffff3d7f, 0xffffc2d6, R.drawable.live_base, 0),
+        new Spec("Детская", 0xffffd93b, 0xffffffff, R.drawable.live_base, 0)
     };
 
     /** Первая из тем Оболочки. */
     static final int FIRST_CLAUDE = 10;
     private static final String[] FX = {
-        "leaves", "sweep", "sweep", "sweep", "embers", "sweepdust", "sweep", "drift", "breathe", "pulsedust"
+        "leaves", "sweep", "sweep", "sweep", "embers", "sweepdust", "sweep", "drift", "breathe", "pulsedust",
+        null, null, null, null, null, null, null, null
     };
 
+    /** Первая тематическая живая тема. */
+    static final int FIRST_LIVE = 20;
+    private static final String[] LIVE = {"space", "forest", "water", "granite", "glass", "metal", "music", "kids"};
+
+    /** Живой фон темы или null. */
+    static String live(int id) {
+        return id >= FIRST_LIVE && id < STYLES.length ? LIVE[id - FIRST_LIVE] : null;
+    }
+
     private static final String[] CLOCK = {
-        "thin", "thin", "anton", "cond", "anton", "anton", "cond", "thin", "cardo", "thin"
+        "thin", "thin", "anton", "cond", "anton", "anton", "cond", "thin", "cardo", "thin",
+        "dot", "forest", "water", "granite", "glass", "metal", "eq", "kids"
     };
 
     /** Шрифт часов темы Оболочки или null — тогда прежние цифры Авроры. */

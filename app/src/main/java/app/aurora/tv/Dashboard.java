@@ -286,13 +286,27 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
 
     private ThemeFx fx;
     private boolean fxRunning;
+    private LiveScene liveScene;
+    private boolean liveMoving;
+    private long liveLast;
 
     /** Живое движение у тем Оболочки; у остальных тем слоя нет. */
     private void updateFx() {
         boolean custom = !gallery.previewing() && (video || photo != null); // своё фото или видео — без движения
-        String kind = !custom && !prefs.getBoolean("themeFxOff", false) ? ThemeGallery.fx(gallery.scene().id) : null;
+        boolean allowed = !custom && !prefs.getBoolean("themeFxOff", false);
+        String kind = allowed ? ThemeGallery.fx(gallery.scene().id) : null;
         fx.setFx(kind);
         fx.setRunning(fxRunning);
+        String live = ThemeGallery.live(gallery.scene().id);
+        if (live == null || custom) liveScene = null;
+        else if (liveScene == null || !liveScene.kind.equals(live)) liveScene = new LiveScene(live);
+        liveMoving = liveScene != null && allowed;
+        liveLast = 0;
+    }
+
+    /** Живой фон или всплески требуют кадров. */
+    private boolean liveAnimating() {
+        return liveScene != null && (liveMoving || liveScene.bursting());
     }
 
     void refreshFx() {
@@ -439,6 +453,13 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         driftStart = focusTime;
         alignLabel();
         updateGlow();
+        if (liveMoving && !isEditing() && tileSelected() && previous != null && !previous.equals(id)) {
+            Widget row = parts.get("tiles");
+            float scale = row.size / 100f;
+            float x = row.bounds.centerX()
+                    + (lastTile % PAGE_SIZE * PITCH + 40 + carouselShift() - elements.get("tiles").width * .5f) * scale;
+            liveScene.burst(x, row.bounds.centerY());
+        }
         redraw();
         animateFrame();
     }
@@ -545,10 +566,16 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             if (ticker()) elements.get("news").invalidate();
             if (now - focusTime < 480) elements.get("tiles").invalidate();
             // Бегущая строка перерисовывает только себя, а не весь фон
-            if (now - focusTime < 480 || live()) invalidate();
+            if (now - focusTime < 480 || live() || liveAnimating()) invalidate();
+            if (liveMoving && LiveScene.animated(ThemeGallery.clockFont(gallery.scene().id)))
+                elements.get("clock").invalidate();
         }
         if (now - focusTime < 420 || live() || ticker()) {
             Choreographer.getInstance().postFrameCallback(this);
+            scheduled = true;
+        } else if (liveAnimating()) {
+            // живому фону хватает ~30 кадров/с: не будим экран на каждом кадре
+            Choreographer.getInstance().postFrameCallbackDelayed(this, 25);
             scheduled = true;
         }
     }
@@ -629,6 +656,10 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
                 p.setShader(contrast);
                 c.drawRect(FULL, p);
                 p.setShader(null);
+            } else if (!custom && liveScene != null) {
+                float dt = liveMoving && liveLast > 0 ? Math.min(.1f, (now - liveLast) / 1000f) : 0;
+                liveLast = liveMoving ? now : 0;
+                liveScene.draw(c, liveMoving ? now / 1000f % 100000 : 3, dt);
             } else {
                 if (!custom) p.setColorFilter(scene.filter);
                 layer(c, custom && photo != null ? photo : scene.base, zoom, 36 * sx, 20 * sy);
@@ -658,7 +689,11 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         try {
             switch (kind) {
                 case "anton": t = Typeface.createFromAsset(getContext().getAssets(), "fonts/anton_digits.ttf"); break;
-                case "cardo": t = Typeface.createFromAsset(getContext().getAssets(), "fonts/cardo_digits.ttf"); break;
+                case "cardo":
+                case "forest": t = Typeface.createFromAsset(getContext().getAssets(), "fonts/cardo_digits.ttf"); break;
+                case "granite": t = Typeface.createFromAsset(getContext().getAssets(), "fonts/anton_digits.ttf"); break;
+                case "metal": t = Typeface.createFromAsset(getContext().getAssets(), "fonts/archivoblack_digits.ttf"); break;
+                case "kids": t = Typeface.createFromAsset(getContext().getAssets(), "fonts/comicrelief_digits.ttf"); break;
                 case "cond": t = Typeface.create("sans-serif-condensed", Typeface.BOLD); break;
                 default: t = Typeface.create("sans-serif-thin", Typeface.NORMAL);
             }
@@ -672,6 +707,14 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     private void clock(Canvas c) {
         String kind = ThemeGallery.clockFont(gallery.scene().id);
         if (kind != null) {
+            float t = SystemClock.uptimeMillis() / 1000f % 100000;
+            if (LiveScene.clock(c, kind, clock, liveMoving ? t : 0, p, face(kind))) {
+                p.setTextAlign(Paint.Align.LEFT);
+                p.setTypeface(Typeface.DEFAULT);
+                p.clearShadowLayer();
+                p.setAlpha(255);
+                return;
+            }
             // часы в стиле темы: шрифт темы, цвет текста темы и мягкое свечение её цветом
             p.setTypeface(face(kind));
             p.setTextAlign(Paint.Align.CENTER);
@@ -682,7 +725,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             p.getTextBounds(clock, 0, clock.length(), textBox);
             p.setColor(gallery.scene().text);
             p.setShadowLayer(14, 0, 0, (gallery.scene().accent & 0xffffff) | 0x66000000);
-            c.drawText(clock, 144, 45 - textBox.exactCenterY(), p);
+            LiveScene.styled(c, kind, clock, p, 144, 45 - textBox.exactCenterY(), textBox.height());
             p.clearShadowLayer();
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(Typeface.DEFAULT);
@@ -901,6 +944,16 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             return;
         }
         super.dispatchDraw(canvas);
+        if (liveScene != null && liveScene.bursting()) {
+            long now = SystemClock.uptimeMillis();
+            float dt = burstLast > 0 ? Math.min(.1f, (now - burstLast) / 1000f) : 0;
+            burstLast = liveScene.bursting() ? now : 0;
+            canvas.save();
+            canvas.scale(ux, uy);
+            liveScene.drawBursts(canvas, dt);
+            canvas.restore();
+            if (!liveScene.bursting()) burstLast = 0;
+        }
         if (editor != null || gallery.open() || arranging) {
             canvas.save();
             canvas.scale(ux, uy);
@@ -910,6 +963,8 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             canvas.restore();
         }
     }
+
+    private long burstLast;
 
     private void orderGuide(Canvas c) {
         // Keep the guide off the active row even when it was moved in the editor.

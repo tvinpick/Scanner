@@ -775,6 +775,36 @@ public class HomeActivityTest {
     }
 
     @Test
+    public void liveThemesDrawClocksAndBurst() throws Exception {
+        String[] names = {"Space", "Forest", "Water", "Granite", "Glass", "Metal", "Music", "Kids"};
+        openGallery();
+        for (int i = ThemeGallery.FIRST_SCENE; i < ThemeGallery.FIRST_LIVE; i++) {
+            press(22);
+            awaitScene();
+        }
+        for (int k = 0; k < names.length; k++) {
+            assertEquals(ThemeGallery.FIRST_LIVE + k, screen.gallery.scene().id);
+            assertNotNull(ThemeGallery.live(screen.gallery.scene().id));
+            capture("Live" + names[k]);
+            if (k < names.length - 1) {
+                press(22);
+                awaitScene();
+            }
+        }
+        press(23);
+        assertEquals(ThemeGallery.FIRST_LIVE + 7, prefs().getInt("theme", -1));
+        press(22);
+        LiveScene live = ReflectionHelpers.getField(screen, "liveScene");
+        assertNotNull(live);
+        assertTrue(live.bursting());
+        capture("LiveKidsBurst");
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(3, TimeUnit.SECONDS);
+        prefs().edit().putBoolean("themeFxOff", true).commit();
+        screen.refreshFx();
+        capture("LiveKidsStill");
+    }
+
+    @Test
     public void themesCancelKeepsPhotoAndRapidSelectionCommitsOnlyLast() throws Exception {
         Bitmap image = Bitmap.createBitmap(64, 36, Bitmap.Config.ARGB_8888);
         image.eraseColor(Color.BLUE);
