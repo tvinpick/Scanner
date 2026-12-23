@@ -547,7 +547,8 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             lastFrame = frame;
             if (ticker()) elements.get("news").invalidate();
             if (now - focusTime < 480) elements.get("tiles").invalidate();
-            invalidate();
+            // Бегущая строка перерисовывает только себя, а не весь фон
+            if (now - focusTime < 480 || live()) invalidate();
         }
         if (now - focusTime < 420 || live() || ticker()) {
             Choreographer.getInstance().postFrameCallback(this);

@@ -119,6 +119,8 @@ final class ThemeFx extends View implements Choreographer.FrameCallback {
         }
     }
 
+    private float bandWidth = -1;
+
     @Override
     protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), k = W / 960f, t = time;
@@ -153,10 +155,14 @@ final class ThemeFx extends View implements Choreographer.FrameCallback {
             float per = 9, ph = (t % per) / per;
             if (ph < 0.35f) {
                 float x = (-500 + ph / 0.35f * 1960) * k, bw = 420 * k;
-                band.setShader(new LinearGradient(x, 0, x + bw, 0, new int[]{0x00FFFFFF, 0x12FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+                if (bandWidth != bw) {
+                    bandWidth = bw;
+                    band.setShader(new LinearGradient(0, 0, bw, 0, new int[]{0x00FFFFFF, 0x12FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+                }
                 c.save();
                 c.skew(-0.45f, 0);
-                c.drawRect(x, 0, x + bw + H * 0.45f, H, band);
+                c.translate(x, 0);
+                c.drawRect(0, 0, bw + H * 0.45f, H, band);
                 c.restore();
             }
         }
