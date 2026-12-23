@@ -71,7 +71,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     int[] dayIcons = new int[0];
     String[] dayRange = new String[0];
     private List<String[]> board = new java.util.ArrayList<>();
-    private String[] countdown;
+    private List<String[]> events = new java.util.ArrayList<>();
     private long focusTime, lastFrame, startTime;
     private boolean running, scheduled, snapshot;
     private boolean arranging, art, keyPressed;
@@ -85,8 +85,8 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     @android.annotation.SuppressLint("ViewConstructor")
     private final class Piece extends View {
         final String id;
-        final float top, height;
-        float left, width;
+        final float top;
+        float left, width, height;
 
         Piece(String id, float x, float y, float w, float h) {
             super(Dashboard.this.getContext());
@@ -297,7 +297,14 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         if (prefs == null) return;
         long now = System.currentTimeMillis();
         board = Planner.board(Planner.notes(prefs.getString("notes", "[]")), now);
-        countdown = Planner.countdown(Planner.events(prefs.getString("events", Planner.DEFAULT_EVENTS)), java.util.Calendar.getInstance());
+        events = Planner.upcoming(Planner.events(prefs.getString("events", Planner.DEFAULT_EVENTS)), java.util.Calendar.getInstance(), 10);
+        // высота отсчёта растёт с числом событий: крупно ближайшее, ниже остальные строками
+        Piece box = elements.get("countdown");
+        float h = 62 + Math.max(0, events.size() - 1) * 20 + (events.size() > 1 ? 8 : 0);
+        if (box != null && box.height != h) {
+            box.height = h;
+            box.requestLayout();
+        }
         for (String id : new String[] {"notes", "countdown", "forecast"})
             if (elements.containsKey(id)) elements.get(id).invalidate();
     }
@@ -906,15 +913,30 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             case "countdown":
                 panelBack(c, w);
                 p.setTextAlign(Paint.Align.CENTER);
-                if (countdown == null) {
-                    text(c, "Добавьте событие с телефона", w.width / 2, w.height / 2 + 5, 12, MUTED, Typeface.DEFAULT);
+                if (events.isEmpty()) {
+                    text(c, "Добавьте событие с телефона", w.width / 2, 36, 12, MUTED, Typeface.DEFAULT);
                 } else {
+                    String[] first = events.get(0);
                     p.setTextSize(13);
-                    String title = android.text.TextUtils.ellipsize(countdown[0], p, w.width - 16, android.text.TextUtils.TruncateAt.END).toString();
+                    String title = android.text.TextUtils.ellipsize(first[0], p, w.width - 16, android.text.TextUtils.TruncateAt.END).toString();
                     text(c, title, w.width / 2, 22, 13, MUTED, Typeface.DEFAULT);
-                    text(c, countdown[1], w.width / 2, 49, 21, gallery.scene().accent, MEDIUM);
+                    text(c, first[1], w.width / 2, 49, 21, gallery.scene().accent, MEDIUM);
                 }
                 p.setTextAlign(Paint.Align.LEFT);
+                for (int k = 1; k < events.size(); k++) {
+                    float y = 62 + k * 20 - 4;
+                    if (k == 1) rect(c, 12, 62, w.width - 24, 1, 0, 0x22ffffff, 0);
+                    String[] ev = events.get(k);
+                    p.setTextSize(13);
+                    p.setTypeface(MEDIUM);
+                    float right = p.measureText(ev[2]);
+                    p.setTypeface(Typeface.DEFAULT);
+                    String name = android.text.TextUtils.ellipsize(ev[0], p, w.width - 34 - right, android.text.TextUtils.TruncateAt.END).toString();
+                    text(c, name, 12, y, 13, WHITE, Typeface.DEFAULT);
+                    p.setTextAlign(Paint.Align.RIGHT);
+                    text(c, ev[2], w.width - 12, y, 13, MUTED, MEDIUM);
+                    p.setTextAlign(Paint.Align.LEFT);
+                }
                 break;
             case "notes":
                 panelBack(c, w);

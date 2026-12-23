@@ -850,6 +850,13 @@ public class HomeActivityTest {
         now.set(2027, java.util.Calendar.JANUARY, 1, 15, 0, 0);
         assertEquals("Сегодня!", Planner.countdown(Planner.events(Planner.DEFAULT_EVENTS), now)[1]);
         assertNull(Planner.accept("{bad"));
+        now.set(2026, java.util.Calendar.DECEMBER, 23, 10, 0, 0);
+        java.util.List<String[]> list = Planner.upcoming(Planner.events(
+                "[{\"name\":\"Мама\",\"date\":\"05-11\"},{\"name\":\"НГ\",\"date\":\"01-01\"},{\"name\":\"Папа\",\"date\":\"04-29\"}]"), now, 10);
+        assertEquals(3, list.size());
+        assertEquals("НГ", list.get(0)[0]);
+        assertEquals("Папа", list.get(1)[0]);
+        assertEquals("127 дн", list.get(1)[2]);
         String[] clean = Planner.accept("{\"notes\":[{\"text\":\"  Купить молоко \",\"at\":0},{\"text\":\"\"}],"
                 + "\"events\":[{\"name\":\"ДР Николь\",\"date\":\"05-14\"},{\"name\":\"x\",\"date\":\"bad\"}]}");
         assertEquals(1, Planner.notes(clean[0]).size());
@@ -861,7 +868,8 @@ public class HomeActivityTest {
         long soon = System.currentTimeMillis() + 3600_000L;
         prefs().edit()
                 .putString("notes", "[{\"text\":\"Тренировка\",\"at\":" + soon + "},{\"text\":\"Купить молоко и хлеб\",\"at\":0}]")
-                .putString("events", "[{\"name\":\"Новый год\",\"date\":\"01-01\"}]")
+                .putString("events", "[{\"name\":\"День рождения Мамы\",\"date\":\"05-11\"},{\"name\":\"Новый год\",\"date\":\"01-01\"},"
+                        + "{\"name\":\"День рождения Папы\",\"date\":\"04-29\"},{\"name\":\"Отпуск\",\"date\":\"2027-07-15\"}]")
                 .commit();
         screen.planner();
         screen.dayIcons = new int[] {R.drawable.sun, R.drawable.snow, R.drawable.rain};

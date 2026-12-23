@@ -104,6 +104,45 @@ final class Planner {
         }
     }
 
+    /** До count ближайших событий по порядку: {название, «через …» или «Сегодня!», коротко}. */
+    static List<String[]> upcoming(List<Event> events, Calendar now, int count) {
+        List<long[]> order = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (Event event : events) {
+            String[] one = countdown(java.util.Collections.singletonList(event), now);
+            if (one == null) continue;
+            order.add(new long[] {start(event, now), names.size()});
+            names.add(event.name);
+        }
+        Collections.sort(order, (a, b) -> Long.compare(a[0], b[0]));
+        List<String[]> out = new ArrayList<>();
+        for (long[] o : order) {
+            if (out.size() == count) break;
+            long left = o[0] - now.getTimeInMillis();
+            String full = left <= 0 ? "Сегодня!" : "через " + span(left);
+            String brief = left <= 0 ? "сегодня" : left >= 86_400_000L ? ((left + 86_399_999L) / 86_400_000L) + " дн" : span(left);
+            out.add(new String[] {names.get((int) o[1]), full, brief});
+        }
+        return out;
+    }
+
+    private static long start(Event event, Calendar now) {
+        Calendar day = (Calendar) now.clone();
+        day.set(Calendar.HOUR_OF_DAY, 0);
+        day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0);
+        day.set(Calendar.MILLISECOND, 0);
+        String[] parts = event.date.split("-");
+        boolean yearly = parts.length == 2;
+        int i = yearly ? 0 : 1;
+        if (!yearly) day.set(Calendar.YEAR, Integer.parseInt(parts[0]));
+        day.set(Calendar.DAY_OF_MONTH, 1);
+        day.set(Calendar.MONTH, Integer.parseInt(parts[i]) - 1);
+        day.set(Calendar.DAY_OF_MONTH, Math.min(Integer.parseInt(parts[i + 1]), day.getActualMaximum(Calendar.DAY_OF_MONTH)));
+        if (yearly && day.getTimeInMillis() + 86_400_000L <= now.getTimeInMillis()) day.add(Calendar.YEAR, 1);
+        return day.getTimeInMillis();
+    }
+
     /** Ближайшее событие: {название, «через …» или «Сегодня!»} или null. */
     static String[] countdown(List<Event> events, Calendar now) {
         String[] best = null;
@@ -118,6 +157,7 @@ final class Planner {
             boolean yearly = parts.length == 2;
             int i = yearly ? 0 : 1;
             if (!yearly) day.set(Calendar.YEAR, Integer.parseInt(parts[0]));
+            day.set(Calendar.DAY_OF_MONTH, 1);
             day.set(Calendar.MONTH, Integer.parseInt(parts[i]) - 1);
             day.set(Calendar.DAY_OF_MONTH, Math.min(Integer.parseInt(parts[i + 1]), day.getActualMaximum(Calendar.DAY_OF_MONTH)));
             long start = day.getTimeInMillis(), end = start + 24 * 3600_000L;
