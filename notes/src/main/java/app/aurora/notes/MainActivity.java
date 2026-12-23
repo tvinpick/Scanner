@@ -72,15 +72,21 @@ public final class MainActivity extends Activity {
 
         /** Одна запись за раз, а не весь список: страница могла отстать от обмена с ТВ. */
         @JavascriptInterface
-        public boolean add(String list, String item) {
+        public boolean put(String list, String item) {
             if (!list.equals("notes") && !list.equals("events")) return false;
             boolean done =
                     Sync.edit(
                             MainActivity.this,
                             plan -> {
                                 JSONArray all = plan.getJSONArray(list);
+                                JSONObject one = new JSONObject(item);
+                                for (int i = 0; i < all.length(); i++)
+                                    if (one.getString("id").equals(all.getJSONObject(i).optString("id"))) {
+                                        all.put(i, one);
+                                        return plan;
+                                    }
                                 if (all.length() >= 200) return null;
-                                all.put(new JSONObject(item));
+                                all.put(one);
                                 return plan;
                             });
             if (done) ui.post(MainActivity.this::syncNow);

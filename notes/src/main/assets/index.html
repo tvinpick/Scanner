@@ -23,6 +23,11 @@ button{height:48px;padding:0 16px;transition:transform .12s}button:active{transf
 label{display:flex;gap:8px;align-items:center;color:#bac4ce;font-size:14px}
 label input{width:20px;height:20px}
 .hint{color:#8c99a8;font-size:13px;line-height:1.45;margin:6px 2px 0}
+select{font:inherit;color:inherit;height:48px;flex:1;padding:0 12px;border:1px solid #ffffff21;border-radius:14px;background:#10151b}
+.days{display:none;gap:6px;flex-wrap:nowrap}.days button{flex:1;padding:0;height:42px;border-radius:12px;font-size:14px}
+.days button.on{background:linear-gradient(145deg,#fff,#c8d1db);color:#101519}
+.warn{color:#ffb48a;margin:4px 2px}.warn:empty{display:none}#nx,#ex{display:none}
+.item span{cursor:pointer}.item.now{border-radius:12px;background:#ffffff12;padding:10px 8px}
 </style>
 <h1>AURORA</h1>
 <div id="status"></div>
@@ -32,32 +37,45 @@ label input{width:20px;height:20px}
 </section>
 <section><h2>ЗАМЕТКИ</h2><div id="notes"></div>
  <div class="row"><input id="nt" placeholder="Например: купить молоко" maxlength="120"></div>
- <div class="row"><input id="nw" type="datetime-local"><button class="main" id="na">Добавить</button></div>
+ <div class="row"><input id="nw" type="datetime-local"></div>
+ <div class="row"><select id="nr"><option value="">Без повтора</option><option value="d">Каждый день</option><option value="w">По дням недели</option><option value="m">Раз в месяц</option></select></div>
+ <div class="row days" id="nd"></div>
+ <p class="hint warn" id="nh"></p>
+ <div class="row"><button class="main" id="na">Добавить</button><button id="nx">Отмена</button></div>
 </section>
 <section><h2>СОБЫТИЯ</h2><div id="events"></div>
  <div class="row"><input id="en" placeholder="Например: день рождения" maxlength="40"></div>
- <div class="row"><input id="ed" type="date"><label><input id="ey" type="checkbox" checked> каждый год</label><button class="main" id="ea">Добавить</button></div>
+ <div class="row"><input id="ed" type="date"><label><input id="ey" type="checkbox" checked> каждый год</label></div>
+ <p class="hint warn" id="eh"></p>
+ <div class="row"><button class="main" id="ea">Добавить</button><button id="ex">Отмена</button></div>
 </section>
 <section><h2>НАСТРОЙКИ АВРОРЫ</h2>
  <p class="hint" style="margin:0 2px 10px">Тема, плитки, виджеты и расположение. Пригодится, если Аврору придётся ставить заново.</p>
  <div class="row"><button class="main" id="cs">Сохранить копию</button><button id="cr">Вернуть на ТВ</button></div>
  <p class="hint" id="copy"></p><p class="hint" id="ct"></p>
 </section>
-<p class="hint" style="text-align:center">Всё хранится на телефоне. Дома, в одной сети с телевизором, изменения уходят на экран сами.</p>
+<p class="hint" style="text-align:center">Чтобы исправить запись, нажмите на её текст. Всё хранится на телефоне. Дома, в одной сети с телевизором, изменения уходят на экран сами.</p>
 <script>
 const $=s=>document.querySelector(s)
 let plan={notes:[],events:[]}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8)
 function when(at){return new Date(at).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}
+function label(x){const r=x.rep||'',t=new Date(x.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})
+ if(r=='d')return 'каждый день, '+t
+ if(r=='m')return 'каждый месяц '+new Date(x.at).getDate()+' числа, '+t
+ if(r[0]=='w')return (r.length==8?'каждый день':[...r.slice(1)].map(d=>DAYS[d-1]).join(', '))+', '+t
+ return when(x.at)}
 function day(d){const p=d.split('-');return d.length==5?p[1]+'.'+p[0]+' · каждый год':p[2]+'.'+p[1]+'.'+p[0]}
 function draw(){
- $('#notes').innerHTML=plan.notes.map((x,i)=>'<div class="item"><span>'+esc(x.text)+(x.at?'<small>'+when(x.at)+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
- $('#events').innerHTML=plan.events.map((x,i)=>'<div class="item"><span>'+esc(x.name)+'<small>'+day(x.date)+'</small></span><button data-e="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
+ $('#notes').innerHTML=plan.notes.map((x,i)=>'<div class="item'+(x.id==en?' now':'')+'"><span data-ne="'+i+'">'+esc(x.text)+(x.at?'<small>'+label(x)+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
+ $('#events').innerHTML=plan.events.map((x,i)=>'<div class="item'+(x.id==ee?' now':'')+'"><span data-ee="'+i+'">'+esc(x.name)+'<small>'+day(x.date)+'</small></span><button data-e="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
  document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>drop('notes',plan.notes[+b.dataset.n].id))
+ document.querySelectorAll('[data-ne]').forEach(b=>b.onclick=()=>editNote(plan.notes[+b.dataset.ne].id))
+ document.querySelectorAll('[data-ee]').forEach(b=>b.onclick=()=>editEvent(plan.events[+b.dataset.ee].id))
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>drop('events',plan.events[+b.dataset.e].id))}
-function add(list,item){if(Aurora.add(list,JSON.stringify(item))){refresh();return true}$('#status').textContent='Не добавлено: в списке уже 200 записей';return false}
-function drop(list,id){Aurora.remove(list,id);refresh()}
+function put(list,item){if(Aurora.put(list,JSON.stringify(item))){refresh();return true}$('#status').textContent='Не добавлено: в списке уже 200 записей';return false}
+function drop(list,id){Aurora.remove(list,id);if(id==en)clearNote();if(id==ee)clearEvent();refresh()}
 window.refresh=function(){const s=JSON.parse(Aurora.state());plan={notes:s.notes||[],events:s.events||[]};$('#status').textContent=s.status||'';
  $('#tv').style.display=s.key&&!/не принял код/.test(s.status)?'none':'';$('#copy').textContent=s.copy?'Копия от '+s.copy:'Копии пока нет';draw()}
 window.copied=t=>{$('#ct').textContent=t;$('#cs').disabled=$('#cr').disabled=false}
@@ -68,7 +86,29 @@ $('#cr').onclick=()=>{const b=$('#cr');if(Date.now()-sure<5000){sure=0;b.textCon
  sure=Date.now();b.textContent='Точно вернуть?';setTimeout(()=>{b.textContent='Вернуть на ТВ'},5000)}
 $('#keyok').onclick=()=>{const k=$('#key').value.replace(/\D/g,'');if(k.length==8){Aurora.key(k);$('#key').value=''}else $('#status').textContent='Код — 8 цифр'}
 $('#status').onclick=()=>{$('#tv').style.display='';Aurora.sync()}
-$('#na').onclick=()=>{const t=$('#nt').value.trim();if(!t)return;const w=$('#nw').value;if(add('notes',{id:uid(),text:t,at:w?new Date(w).getTime():0})){$('#nt').value='';$('#nw').value=''}}
-$('#ea').onclick=()=>{const t=$('#en').value.trim(),d=$('#ed').value;if(!t||!d)return;if(add('events',{id:uid(),name:t,date:$('#ey').checked?d.slice(5):d}))$('#en').value=''}
+const DAYS=['пн','вт','ср','чт','пт','сб','вс'],pad=n=>String(n).padStart(2,'0')
+let days='',en='',ee=''
+$('#nd').innerHTML=DAYS.map((d,i)=>'<button data-d="'+(i+1)+'">'+d+'</button>').join('')
+const iso=t=>{const d=new Date(t);return (d.getDay()+6)%7+1}
+function paint(){$('#nd').style.display=$('#nr').value=='w'?'flex':'none';document.querySelectorAll('[data-d]').forEach(b=>b.className=days.includes(b.dataset.d)?'on':'')
+ $('#na').textContent=en?'Сохранить':'Добавить';$('#nx').style.display=en?'block':'none'
+ $('#ea').textContent=ee?'Сохранить':'Добавить';$('#ex').style.display=ee?'block':'none'}
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=b.dataset.d;days=days.includes(d)?days.replace(d,''):[...days+d].sort().join('');paint()})
+$('#nr').onchange=()=>{if($('#nr').value=='w'&&!days&&$('#nw').value)days=String(iso($('#nw').value));paint()}
+function clearNote(){en=days='';$('#nt').value=$('#nw').value=$('#nr').value=$('#nh').textContent='';paint();draw()}
+function clearEvent(){ee='';$('#en').value=$('#ed').value=$('#eh').textContent='';$('#ey').checked=true;paint();draw()}
+function editNote(id){const x=plan.notes.find(n=>n.id==id);if(!x)return;en=id;$('#nt').value=x.text;const d=new Date(x.at)
+ $('#nw').value=x.at?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()):''
+ const r=x.rep||'';$('#nr').value=r[0]||'';days=r[0]=='w'?r.slice(1):'';paint();draw();$('#nt').scrollIntoView({block:'center',behavior:'smooth'})}
+function editEvent(id){const x=plan.events.find(n=>n.id==id);if(!x)return;ee=id;$('#en').value=x.name;const y=x.date.length==5
+ $('#ey').checked=y;$('#ed').value=y?new Date().getFullYear()+'-'+x.date:x.date;if(!$('#ed').value)$('#ed').value='2028-'+x.date;paint();draw();$('#en').scrollIntoView({block:'center',behavior:'smooth'})}
+$('#na').onclick=()=>{const t=$('#nt').value.trim(),w=$('#nw').value;let r=$('#nr').value,h='';if(!t)h='Напишите текст заметки';else if(r&&!w)h='Для повтора выберите дату и время начала'
+ $('#nh').textContent=h;if(h)return;if(r=='w')r+=days||iso(w)
+ const x={id:en||uid(),text:t,at:w?new Date(w).getTime():0};if(r)x.rep=r;if(put('notes',x))clearNote()}
+$('#nx').onclick=clearNote
+$('#ea').onclick=()=>{const t=$('#en').value.trim(),d=$('#ed').value,h=!t?'Напишите название':!d?'Выберите дату':'';$('#eh').textContent=h;if(h)return
+ if(put('events',{id:ee||uid(),name:t,date:$('#ey').checked?d.slice(5):d}))clearEvent()}
+$('#ex').onclick=clearEvent
+paint()
 refresh()
 </script></html>

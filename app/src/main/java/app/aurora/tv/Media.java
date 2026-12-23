@@ -301,6 +301,110 @@ final class Media implements TextureView.SurfaceTextureListener {
                 });
     }
 
+    /** Только снимки с подключённых носителей. */
+    void photos(Consumer<List<Entry>> callback) {
+        worker.execute(
+                () -> {
+                    List<Entry> results = new ArrayList<>();
+                    try {
+                        StorageManager storage = context.getSystemService(StorageManager.class);
+                        for (StorageVolume volume : storage.getStorageVolumes()) {
+                            if (!Catalog.mounted(volume) || Build.VERSION.SDK_INT < 30) continue;
+                            String name = volume.getMediaStoreVolumeName();
+                            List<Entry> found = new ArrayList<>();
+                            if (name != null) query(found, name, false);
+                            found.removeIf(entry -> entry.video);
+                            if (found.isEmpty() && volume.getDirectory() != null)
+                                walkPhotos(found, volume.getDirectory(), 0, new int[] {5000});
+                            results.addAll(found);
+                        }
+                    } catch (RuntimeException ignored) {
+                        // Флешку могли вынуть во время поиска.
+                    }
+                    ui.post(
+                            () -> {
+                                if (visible && !destroyed) callback.accept(results);
+                            });
+                });
+    }
+
+    private void walkPhotos(List<Entry> results, File folder, int depth, int[] budget) {
+        File[] entries = depth > 7 ? null : folder.listFiles();
+        if (entries == null) return;
+        for (File file : entries) {
+            if (--budget[0] <= 0 || results.size() >= 300) return;
+            if (file.isDirectory()) walkPhotos(results, file, depth + 1, budget);
+            else if (file.getName().matches("(?i)[^.].*\\.(jpe?g|png|webp|heic)"))
+                results.add(new Entry(file.getName(), Uri.fromFile(file), false));
+        }
+    }
+
+    /** Снимок, готовый к показу 1920×1080, или null. */
+    void picture(Uri uri, Consumer<Bitmap> callback) {
+        worker.execute(
+                () -> {
+                    Bitmap image;
+                    try {
+                        image = frame(decode(uri), turn(uri));
+                    } catch (IOException | RuntimeException | OutOfMemoryError broken) {
+                        image = null;
+                    }
+                    Bitmap done = image;
+                    ui.post(
+                            () -> {
+                                if (visible && !destroyed) callback.accept(done);
+                            });
+                });
+    }
+
+    /** Телефон пишет поворот снимка отдельно от картинки. */
+    private int turn(Uri uri) {
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            switch (new ExifInterface(input)
+                    .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                case ExifInterface.ORIENTATION_ROTATE_90:
+                    return 90;
+                case ExifInterface.ORIENTATION_ROTATE_180:
+                    return 180;
+                case ExifInterface.ORIENTATION_ROTATE_270:
+                    return 270;
+                default:
+                    return 0;
+            }
+        } catch (IOException | RuntimeException none) {
+            return 0;
+        }
+    }
+
+    /** Широкий снимок на весь экран; вертикальный целиком, а по бокам он же, размытый и тёмный. */
+    static Bitmap frame(Bitmap source, int turn) {
+        Bitmap out = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        boolean side = turn % 180 != 0;
+        float w = side ? source.getHeight() : source.getWidth();
+        float h = side ? source.getWidth() : source.getHeight();
+        float cover = Math.max(1920 / w, 1080 / h), fit = Math.min(1920 / w, 1080 / h);
+        if (w / h < 1.3f || w / h > 2.4f) {
+            Bitmap small = Bitmap.createBitmap(192, 108, Bitmap.Config.ARGB_8888);
+            place(new Canvas(small), source, turn, cover / 10, 96, 54, paint);
+            Glass.blur(small);
+            c.drawBitmap(small, null, new Rect(0, 0, 1920, 1080), paint);
+            c.drawColor(0x80000000);
+            place(c, source, turn, fit, 960, 540, paint);
+        } else place(c, source, turn, cover, 960, 540, paint);
+        return out;
+    }
+
+    private static void place(Canvas c, Bitmap b, int turn, float zoom, float x, float y, Paint paint) {
+        Matrix m = new Matrix();
+        m.postTranslate(-b.getWidth() / 2f, -b.getHeight() / 2f);
+        m.postRotate(turn);
+        m.postScale(zoom, zoom);
+        m.postTranslate(x, y);
+        c.drawBitmap(b, m, paint);
+    }
+
     private void scanFiles(List<Entry> results, File folder, int depth, int[] budget) {
         if (depth > 7 || budget[0] <= 0) return;
         File[] entries = folder.listFiles();

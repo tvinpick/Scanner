@@ -13,7 +13,8 @@ final class Backup {
     private static final Set<String> SKIP =
             new HashSet<>(
                     Arrays.asList(
-                            "appKey", "launcherBoot", "notes", "events", "recent", "reminded", "wall", "movie"));
+                            "appKey", "launcherBoot", "notes", "events", "recent", "reminded", "wall", "movie",
+                            "weatherCache", "weatherTime"));
 
     private Backup() {}
 

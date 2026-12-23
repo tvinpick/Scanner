@@ -18,6 +18,7 @@ import java.util.Locale;
 
 public final class HomeActivity extends Activity {
     private static final int MEDIA = 17, PICK = 18;
+    private static final int PHOTOS = 77;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private Catalog catalog;
@@ -51,6 +52,7 @@ public final class HomeActivity extends Activity {
                         // onResume already populated the dashboard for the first tick.
                         if (!previousDate.isEmpty() && !screen.isEditing()) reload();
                         previousDate = date;
+                        calendarTheme();
                     }
                     status();
                     if (SystemClock.elapsedRealtime() >= nextFetch) refresh();
@@ -115,6 +117,33 @@ public final class HomeActivity extends Activity {
                 }
             };
     private ThemeGrid grid;
+    private Slides slides;
+    private Updater updater;
+
+    void slides(boolean on) {
+        if (slides == null) return;
+        if (on) slides.start(() -> message("Фото на флешке не найдены"));
+        else slides.stop();
+    }
+
+    /** Доступ к снимкам. false — система спрашивает разрешение, пункт нужно нажать ещё раз. */
+    boolean photoAccess() {
+        String permission =
+                Build.VERSION.SDK_INT < 33
+                        ? Manifest.permission.READ_EXTERNAL_STORAGE
+                        : Manifest.permission.READ_MEDIA_IMAGES;
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return true;
+        message("Разрешите доступ к фото и включите пункт ещё раз");
+        requestPermissions(new String[] {permission}, PHOTOS);
+        return false;
+    }
+
+    /** Праздничная тема приходит и уходит сама, когда меняется дата. */
+    private void calendarTheme() {
+        if (browsing() || screen.isEditing() || screen.arranging()) return;
+        int want = ThemeGallery.effective(prefs, java.util.Calendar.getInstance());
+        if (want != screen.gallery.scene().id) screen.gallery.apply(want, () -> {});
+    }
     private final Runnable remoteStatus =
             new Runnable() {
                 @Override
@@ -157,7 +186,12 @@ public final class HomeActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(power, filter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(power, filter);
         media = new Media(screen, movie, prefs, this::message);
-        feeds = new Feeds(screen);
+        feeds = new Feeds(screen, prefs);
+        slides = new Slides(screen, media);
+        updater = new Updater(this);
+        // Старые версии хранили только номер темы
+        if (prefs.contains("theme") && !prefs.contains("themeName"))
+            prefs.edit().putString("themeName", ThemeGallery.name(prefs.getInt("theme", 0))).apply();
     }
 
     private boolean isBootLaunch(Bundle state) {
@@ -312,6 +346,8 @@ public final class HomeActivity extends Activity {
         feeds.destroy();
         screen.gallery.destroy();
         grid.destroy();
+        slides.stop();
+        updater.destroy();
         media.destroy();
         super.onDestroy();
     }
@@ -764,9 +800,56 @@ public final class HomeActivity extends Activity {
                         intro.play();
                     } else extras();
                 });
+        panel.add("Обновление Авроры  ·  сборка " + updater.current(), this::updates);
         panel.add(
                 "Погода · Open-Meteo.com",
                 () -> open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com/"))));
+    }
+
+    private void updates() {
+        menu("Обновление Авроры", this::extras);
+        panel.detail("Проверяю…");
+        panel.add("Назад", panel::back);
+        int request = scan;
+        updater.check(
+                build -> {
+                    if (request != scan || !panel.open()) return;
+                    offer(build);
+                });
+    }
+
+    private void offer(int build) {
+        menu("Обновление Авроры", this::extras);
+        int installed = updater.current();
+        if (build > installed) {
+            panel.detail("Есть сборка " + build + ", стоит " + installed);
+            panel.add("Скачать и установить", this::installUpdate);
+        } else {
+            panel.detail(
+                    build < 0
+                            ? "Нет связи с GitHub"
+                            : build == 0 ? "Новая сборка не готова" : "Стоит последняя сборка " + installed);
+            panel.add("Проверить ещё раз", this::updates);
+        }
+        panel.add("Назад", panel::back);
+    }
+
+    private void installUpdate() {
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            message("Разрешите Авроре устанавливать приложения");
+            if (!tryOpen(
+                    new Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName()))))
+                open(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+            return;
+        }
+        int request = scan;
+        updater.install(
+                text -> {
+                    if (request == scan && panel.open()) panel.detail(text);
+                    else if (!text.startsWith("Скачиваю")) message(text);
+                });
     }
 
     private void phone() {
@@ -820,7 +903,7 @@ public final class HomeActivity extends Activity {
         Runnable commit =
                 () -> {
                     int id = screen.gallery.scene().id;
-                    prefs.edit().putInt("theme", id).apply();
+                    ThemeGallery.save(prefs, id, java.util.Calendar.getInstance());
                     media.wallpaper(null, false);
                     message("Тема «" + ThemeGallery.name(id) + "»");
                 };
@@ -851,6 +934,16 @@ public final class HomeActivity extends Activity {
                     int index = panel.index;
                     prefs.edit().putBoolean("themeFxOff", fxOn).apply();
                     screen.refreshFx();
+                    appearance();
+                    panel.move(index);
+                });
+        boolean season = enabled("season");
+        panel.add(
+                "«Новый год» сам в декабре  ·  " + (season ? "вкл" : "выкл"),
+                () -> {
+                    int index = panel.index;
+                    prefs.edit().putBoolean("season", !season).remove("seasonSkip").apply();
+                    calendarTheme();
                     appearance();
                     panel.move(index);
                 });

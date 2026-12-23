@@ -88,8 +88,8 @@ final class Reminders {
         List<Planner.Note> due = Planner.due(notes, lead(), now, shown);
         if (!due.isEmpty() && context.getSystemService(PowerManager.class).isInteractive()) {
             Set<String> next = new HashSet<>();
-            for (Planner.Note note : notes)
-                if (shown.contains(note.mark()) || due.contains(note)) next.add(note.mark());
+            for (String mark : shown) if (Planner.recent(mark, now)) next.add(mark);
+            for (Planner.Note note : due) next.add(note.mark());
             prefs.edit().putStringSet("reminded", next).apply();
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < Math.min(3, due.size()); i++) {
@@ -120,7 +120,7 @@ final class Reminders {
         box.setBackground(back);
         TextView title = new TextView(context);
         title.setText("Напоминание");
-        title.setTextColor(ThemeGallery.accent(prefs.getInt("theme", 0)));
+        title.setTextColor(ThemeGallery.accent(ThemeGallery.effective(prefs, java.util.Calendar.getInstance())));
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         TextView body = new TextView(context);
         body.setText(text);

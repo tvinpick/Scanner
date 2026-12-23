@@ -53,10 +53,12 @@ final class ControlCenter {
         host.close();
         ui.removeCallbacks(idle);
         screen.art(true);
+        host.slides(prefs.getBoolean("artPhotos", false));
     }
 
     boolean wake() {
         if (!screen.inArt()) return false;
+        host.slides(false);
         screen.art(false);
         resetTimer();
         return true;
@@ -70,6 +72,7 @@ final class ControlCenter {
     void close() {
         bar.close();
         screen.pressTile(false);
+        host.slides(false);
         screen.art(false);
         screen.endOrder(catalog, false);
     }
@@ -190,6 +193,14 @@ final class ControlCenter {
                 });
         artOption("artInfo", "Часы и погода", true);
         artOption("artDim", "Приглушить фон", false);
+        boolean photos = prefs.getBoolean("artPhotos", false);
+        panel.add(
+                "Фото с флешки" + (photos ? "  ·  вкл" : "  ·  выкл"),
+                () -> {
+                    if (!photos && !host.photoAccess()) return;
+                    prefs.edit().putBoolean("artPhotos", !photos).apply();
+                    artRow(panel.index);
+                });
     }
 
     private void artRow(int row) {

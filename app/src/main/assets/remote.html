@@ -56,7 +56,7 @@ async function call(path,body){
   return r}catch(e){statusLine.textContent='Проверьте подключение к ТВ';return null}}
 function draw(){
  const n=document.querySelector('#notes'),e=document.querySelector('#events')
- n.innerHTML=plan.notes.map((x,i)=>'<div class="item"><span>'+esc(x.text)+(x.at?' <small>'+new Date(x.at).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="item"><small>Пока пусто</small></div>'
+ n.innerHTML=plan.notes.map((x,i)=>'<div class="item"><span>'+esc(x.text)+(x.rep?' <small>повтор · '+new Date(x.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+'</small>':x.at?' <small>'+new Date(x.at).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="item"><small>Пока пусто</small></div>'
  e.innerHTML=plan.events.map((x,i)=>'<div class="item"><span>'+esc(x.name)+' <small>'+(x.date.length==5?x.date.split('-').reverse().join('.')+' · каждый год':x.date.split('-').reverse().join('.'))+'</small></span><button data-e="'+i+'">✕</button></div>').join('')||'<div class="item"><small>Пока пусто</small></div>'
  n.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=plan.notes[+b.dataset.n].id;change(()=>plan.notes=plan.notes.filter(x=>x.id!==id))})
  e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=plan.events[+b.dataset.e].id;change(()=>plan.events=plan.events.filter(x=>x.id!==id))})}

@@ -68,6 +68,8 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     private String clock = "", date = "", track = "", label = "";
     String temperature = "–°", headlines = "";
     int weatherIcon = R.drawable.cloud;
+    /** Время старых данных, если свежих нет: «14:20». Пусто — погода свежая. */
+    String weatherTime = "";
     int[] dayIcons = new int[0];
     String[] dayRange = new String[0];
     private List<String[]> board = new java.util.ArrayList<>();
@@ -161,7 +163,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         fx = new ThemeFx(context);
         addView(fx, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         time();
-        gallery = new ThemeGallery(this, prefs.getInt("theme", 0));
+        gallery = new ThemeGallery(this, ThemeGallery.effective(prefs, java.util.Calendar.getInstance()));
         updateNight();
         updateFx();
     }
@@ -350,6 +352,38 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         updateFx();
         redraw();
         animateFrame();
+    }
+
+    private static final long FADE = 1200;
+    private Bitmap slide, slideOld;
+    private long slideTime;
+
+    /** Следующее фото арт-режима; null — вернуть обычный фон. */
+    void slide(Bitmap image) {
+        if (image == null && slide == null) return;
+        slideOld = image == null ? null : slide;
+        slide = image;
+        slideTime = SystemClock.uptimeMillis();
+        invalidate();
+        animateFrame();
+    }
+
+    private boolean fading() {
+        return slide != null && SystemClock.uptimeMillis() - slideTime < FADE + 60;
+    }
+
+    private void drawSlide(Canvas c) {
+        float t = Math.min(1, (SystemClock.uptimeMillis() - slideTime) / (float) FADE);
+        p.setColor(WHITE);
+        if (t < 1) {
+            if (slideOld != null) c.drawBitmap(slideOld, null, FULL, p);
+            else background(c, SystemClock.uptimeMillis(), snapshot);
+            p.setColor(WHITE);
+            p.setAlpha((int) (255 * t));
+        } else slideOld = null;
+        c.drawBitmap(slide, null, FULL, p);
+        p.setAlpha(255);
+        if (prefs.getBoolean("artDim", false)) c.drawColor(0x78000000);
     }
 
     boolean night() {
@@ -575,7 +609,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     void edit() {
         if (isEditing()) return;
         setKeepScreenOn(true);
-        editor = new ScreenEditor(parts.values(), prefs.getInt("theme", 0));
+        editor = new ScreenEditor(parts.values(), gallery.scene().id);
         content();
         applyLayout();
     }
@@ -640,11 +674,11 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             if (ticker()) elements.get("news").invalidate();
             if (now - focusTime < 480) elements.get("tiles").invalidate();
             // Бегущая строка перерисовывает только себя, а не весь фон
-            if (now - focusTime < 480 || live() || liveAnimating()) invalidate();
+            if (now - focusTime < 480 || live() || liveAnimating() || fading()) invalidate();
             if (liveMoving && LiveScene.animated(ThemeGallery.clockFont(gallery.scene().id)))
                 elements.get("clock").invalidate();
         }
-        if (now - focusTime < 420 || live() || ticker()) {
+        if (now - focusTime < 420 || live() || ticker() || fading()) {
             Choreographer.getInstance().postFrameCallback(this);
             scheduled = true;
         } else if (liveAnimating()) {
@@ -883,6 +917,10 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
                 // значок слева, как у флешки и сети, по той же средней линии
                 icon(c, weatherIcon, 0, 1, 22, true);
                 text(c, temperature, 29, 18, 16, WHITE, Typeface.DEFAULT);
+                if (!weatherTime.isEmpty()) {
+                    float after = 29 + p.measureText(temperature) + 4;
+                    text(c, weatherTime, after, 18, 9, MUTED, Typeface.DEFAULT);
+                }
                 break;
             case "title":
                 String count =
@@ -1092,7 +1130,8 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         canvas.save();
         canvas.scale(ux, uy);
         p.setColor(WHITE);
-        background(canvas, SystemClock.uptimeMillis(), snapshot);
+        if (art && slide != null) drawSlide(canvas);
+        else background(canvas, SystemClock.uptimeMillis(), snapshot);
         canvas.restore();
     }
 

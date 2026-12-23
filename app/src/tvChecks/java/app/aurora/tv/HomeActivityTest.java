@@ -963,6 +963,7 @@ public class HomeActivityTest {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         prefs().edit()
                 .putInt("theme", ThemeGallery.count() - 1)
+                .putString("themeName", "Новый год")
                 .putBoolean("night", true)
                 .putInt("nightFrom", hour)
                 .putInt("nightTo", (hour + 2) % 24)
@@ -1039,6 +1040,135 @@ public class HomeActivityTest {
         reminders.check();
         assertNull(ReflectionHelpers.getField(reminders, "card"));
         reminders.stop();
+    }
+
+    private static long time(int year, int month, int day, int hour, int minute) {
+        Calendar c = new GregorianCalendar(year, month - 1, day, hour, minute, 0);
+        return c.getTimeInMillis();
+    }
+
+    @Test
+    public void repeatingNotesFindNextDay() {
+        // 22 декабря 2026 — вторник
+        long start = time(2026, 12, 22, 19, 0);
+        Planner.Note trash = new Planner.Note("t", "Мусор", start, "w25");
+        assertEquals(start, Planner.occurrence(trash, start - 5));
+        assertEquals(time(2026, 12, 25, 19, 0), Planner.occurrence(trash, start + 1));
+        assertEquals(time(2026, 12, 29, 19, 0), Planner.occurrence(trash, time(2026, 12, 25, 19, 1)));
+        Planner.Note daily = new Planner.Note("d", "Зарядка", start, "d");
+        // переход на летнее время не сдвигает часы
+        assertEquals(time(2027, 3, 28, 19, 0), Planner.occurrence(daily, time(2027, 3, 27, 20, 0)));
+        Planner.Note rent = new Planner.Note("m", "Счёт", time(2027, 1, 31, 9, 0), "m");
+        assertEquals(time(2027, 2, 28, 9, 0), Planner.occurrence(rent, time(2027, 2, 1, 0, 0)));
+        assertEquals(time(2027, 3, 31, 9, 0), Planner.occurrence(rent, time(2027, 3, 1, 0, 0)));
+        assertEquals("", new Planner.Note("x", "x", 0, "d").rep);
+        assertEquals("", new Planner.Note("x", "x", start, "w9").rep);
+
+        List<Planner.Note> all = Collections.singletonList(trash);
+        long friday = time(2026, 12, 25, 19, 0);
+        List<Planner.Note> due = Planner.due(all, 0, friday + 60_000, new HashSet<>());
+        assertEquals(1, due.size());
+        assertEquals(friday, due.get(0).at);
+        assertTrue(Planner.due(all, 0, friday + 60_000, Collections.singleton(due.get(0).mark())).isEmpty());
+        assertEquals(friday, Planner.nextDue(all, 0, start + 1));
+        assertTrue(Planner.recent(due.get(0).mark(), friday + 60_000));
+        assertFalse(Planner.recent(due.get(0).mark(), friday + 86_400_000L));
+        assertEquals(1, Planner.fresh(all, time(2027, 6, 1, 0, 0)).size());
+        assertTrue(Planner.board(all, time(2026, 12, 23, 12, 0)).isEmpty());
+        assertEquals("завтра 19:00", Planner.board(all, time(2026, 12, 24, 20, 0)).get(0)[0]);
+        String[] kept = Planner.accept("{\"notes\":[{\"id\":\"t\",\"text\":\"Мусор\",\"at\":" + start + ",\"rep\":\"w25\"}]}");
+        assertEquals("w25", Planner.notes(kept[0]).get(0).rep);
+    }
+
+    @Test
+    public void newYearComesAndGoesByCalendar() {
+        Calendar december = new GregorianCalendar(2026, Calendar.DECEMBER, 1);
+        Calendar january = new GregorianCalendar(2027, Calendar.JANUARY, 7);
+        Calendar after = new GregorianCalendar(2027, Calendar.JANUARY, 8);
+        Calendar next = new GregorianCalendar(2027, Calendar.DECEMBER, 5);
+        SharedPreferences p = prefs();
+        p.edit().putInt("theme", 17).commit();
+        assertEquals(17, ThemeGallery.effective(p, december));
+        p.edit().putBoolean("season", true).commit();
+        assertEquals(ThemeGallery.newYear(), ThemeGallery.effective(p, december));
+        assertEquals(ThemeGallery.newYear(), ThemeGallery.effective(p, january));
+        assertEquals(17, ThemeGallery.effective(p, after));
+        ThemeGallery.save(p, ThemeGallery.newYear(), december);
+        assertEquals(17, p.getInt("theme", 0));
+        ThemeGallery.save(p, 21, december);
+        assertEquals(21, ThemeGallery.effective(p, december));
+        assertEquals(21, ThemeGallery.effective(p, january));
+        assertEquals(ThemeGallery.newYear(), ThemeGallery.effective(p, next));
+
+        Set<String> names = new HashSet<>();
+        for (int i = 0; i < ThemeGallery.count(); i++) assertTrue(ThemeGallery.name(i), names.add(ThemeGallery.name(i)));
+        // тему убрали из списка, номера съехали: находим по имени
+        p.edit().putInt("theme", 40).putString("themeName", ThemeGallery.name(37)).commit();
+        assertEquals(37, ThemeGallery.saved(p));
+        p.edit().putInt("theme", 999).commit();
+        assertEquals(37, ThemeGallery.saved(p));
+    }
+
+    @Test
+    public void weatherSurvivesOffline() throws Exception {
+        String today = new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date());
+        long now = System.currentTimeMillis();
+        String json = "{\"current\":{\"temperature_2m\":-3.4,\"weather_code\":71},\"daily\":{\"time\":[\"2020-01-01\",\"" + today
+                + "\",\"2099-01-01\"],\"weather_code\":[0,71,3],\"temperature_2m_max\":[9,1,2],\"temperature_2m_min\":[8,-5,0]}}";
+        prefs().edit().putString("weatherCache", json).putLong("weatherTime", now - 2 * 3600_000L).commit();
+        Feeds feeds = new Feeds(screen, prefs());
+        assertEquals("-3°", screen.temperature);
+        assertEquals(R.drawable.snow, screen.weatherIcon);
+        assertEquals(2, screen.dayIcons.length);
+        assertEquals("1° / -5°", screen.dayRange[0]);
+        assertFalse(screen.weatherTime.isEmpty());
+        screen.parts.get("network").hidden = false;
+        screen.parts.get("network").apply(false, 2, 2);
+        capture("WeatherOffline");
+        assertFalse(feeds.cached(now + 13 * 3600_000L));
+        feeds.destroy();
+    }
+
+    @Test
+    public void artShowsPhotosWithFade() throws Exception {
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true);
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16));
+        Bitmap tall = Bitmap.createBitmap(60, 90, Bitmap.Config.ARGB_8888);
+        tall.eraseColor(Color.rgb(200, 90, 40));
+        Bitmap framed = Media.frame(tall, 0);
+        assertEquals(1920, framed.getWidth());
+        assertEquals(Color.rgb(200, 90, 40), framed.getPixel(960, 540));
+        assertNotEquals(Color.rgb(200, 90, 40), framed.getPixel(100, 540));
+        // повёрнутый телефон: тот же снимок становится широким и заполняет экран
+        assertEquals(Color.rgb(200, 90, 40), Media.frame(tall, 90).getPixel(100, 540));
+        screen.art(true);
+        screen.slide(framed);
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(1500, TimeUnit.MILLISECONDS);
+        capture("ArtPhoto");
+        screen.slide(null);
+        screen.art(false);
+        assertNull(ReflectionHelpers.getField(screen, "slide"));
+    }
+
+    @Test
+    public void updaterReadsBuildStatus() {
+        String sha = "e388b05c7185b230b8e23b6987a36f111360fd1b";
+        assertEquals(23, Updater.parse("success · 23 · " + sha + "\n"));
+        assertEquals(0, Updater.parse("failure · 24 · " + sha));
+        assertEquals(-1, Updater.parse("<html>"));
+        ReflectionHelpers.callInstanceMethod(activity, "offer",
+                ReflectionHelpers.ClassParameter.from(int.class, 9999999));
+        capture2("UpdateMenu");
+        press(4);
+        capture2("ExtrasMenu");
+    }
+
+    private void capture2(String name) {
+        try {
+            capture(name);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Test

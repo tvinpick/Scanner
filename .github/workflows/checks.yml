@@ -32,6 +32,12 @@ jobs:
           mkdir -p result
           exec > >(tee result/build.log) 2>&1
           gradle --no-daemon --console=plain -Pandroid.useAndroidX=true -PtvChecks testDebugUnitTest
+      - name: Адрес обновлений отвечает
+        shell: bash
+        run: |
+          mkdir -p result
+          base=https://raw.githubusercontent.com/tvinpick/Scanner/builds-aurora
+          { curl -sf "$base/status.txt"; curl -sfI "$base/TvLauncher.apk" | grep -i "HTTP/\|content-length"; } | tee result/update.txt
       - name: Отчёт
         if: always()
         shell: bash

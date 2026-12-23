@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Ответ установщика принимаем только от самих себя -->
+    <permission android:name="app.aurora.tv.permission.INSTALL_RESULT" android:protectionLevel="signature" />
+    <uses-permission android:name="app.aurora.tv.permission.INSTALL_RESULT" />
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>

@@ -43,4 +43,17 @@ public class MergeTest {
         JSONObject result = plan("[{\"id\":\"a\",\"text\":\"A\"},{\"id\":\"b\",\"text\":\"B\"},{\"id\":\"d\",\"text\":\"D\"}]");
         assertEquals("bdc", ids(Merge.merge(before, now, result)));
     }
+
+    @Test
+    public void editedNoteWins() throws Exception {
+        JSONObject base = plan("[{\"id\":\"a\",\"text\":\"A\"},{\"id\":\"b\",\"text\":\"B\"},{\"id\":\"c\",\"text\":\"C\"}]");
+        JSONObject local = plan("[{\"id\":\"a\",\"text\":\"A2\"},{\"id\":\"b\",\"text\":\"B\"}]");
+        // второй телефон исправил b и c, хотя c здесь удалили
+        JSONObject remote = plan("[{\"id\":\"a\",\"text\":\"A\"},{\"id\":\"b\",\"text\":\"B\",\"rep\":\"d\"},{\"id\":\"c\",\"text\":\"C2\"}]");
+        JSONArray out = Merge.merge(base, local, remote).getJSONArray("notes");
+        assertEquals(3, out.length());
+        assertEquals("A2", out.getJSONObject(0).getString("text"));
+        assertEquals("d", out.getJSONObject(1).getString("rep"));
+        assertEquals("C2", out.getJSONObject(2).getString("text"));
+    }
 }

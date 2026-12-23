@@ -172,6 +172,49 @@ final class ThemeGallery {
                 new Section("Классика Авроры", new int[] {0, FIRST_CLAUDE - 1}));
     }
 
+    /** Тема хранится и по имени: номера сдвигаются, если тему убрать из списка. */
+    static int saved(android.content.SharedPreferences prefs) {
+        int id = valid(prefs.getInt("theme", 0));
+        String name = prefs.getString("themeName", "");
+        if (name.isEmpty() || STYLES[id].name.equals(name)) return id;
+        for (int i = 0; i < STYLES.length; i++) if (STYLES[i].name.equals(name)) return i;
+        return 0;
+    }
+
+    static int newYear() {
+        return STYLES.length - 1;
+    }
+
+    /** Год начала праздников, если сейчас с 1 декабря по 7 января, иначе 0. */
+    static int season(java.util.Calendar now) {
+        int month = now.get(java.util.Calendar.MONTH), year = now.get(java.util.Calendar.YEAR);
+        if (month == java.util.Calendar.DECEMBER) return year;
+        return month == java.util.Calendar.JANUARY && now.get(java.util.Calendar.DAY_OF_MONTH) <= 7 ? year - 1 : 0;
+    }
+
+    /** Тема для показа: в праздники «Новый год», если это включено и не выбрана другая. */
+    static int effective(android.content.SharedPreferences prefs, java.util.Calendar now) {
+        int season = season(now);
+        boolean holiday =
+                season != 0
+                        && prefs.getBoolean("season", false)
+                        && prefs.getInt("seasonSkip", 0) != season;
+        return holiday ? newYear() : saved(prefs);
+    }
+
+    /** Запоминает выбор. Праздничная тема не затирает обычную: в январе вернётся она. */
+    static void save(android.content.SharedPreferences prefs, int id, java.util.Calendar now) {
+        android.content.SharedPreferences.Editor edit = prefs.edit();
+        int season = season(now);
+        boolean auto = season != 0 && prefs.getBoolean("season", false);
+        if (auto && id == newYear()) edit.remove("seasonSkip");
+        else {
+            edit.putInt("theme", id).putString("themeName", name(id));
+            if (auto) edit.putInt("seasonSkip", season);
+        }
+        edit.apply();
+    }
+
     static int count() {
         return STYLES.length;
     }

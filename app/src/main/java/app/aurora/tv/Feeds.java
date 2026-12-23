@@ -35,8 +35,60 @@ final class Feeds {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private volatile int generation;
 
-    Feeds(Dashboard screen) {
+    private final android.content.SharedPreferences prefs;
+
+    Feeds(Dashboard screen, android.content.SharedPreferences prefs) {
         this.screen = screen;
+        this.prefs = prefs;
+        cached(System.currentTimeMillis());
+    }
+
+    /** Последняя удачная погода: сразу при запуске и когда нет сети. */
+    boolean cached(long now) {
+        long time = prefs.getLong("weatherTime", 0);
+        if (now < time || now - time > 12 * 3600_000L) return false;
+        try {
+            weather(new JSONObject(prefs.getString("weatherCache", "")), time, now);
+            return true;
+        } catch (org.json.JSONException | RuntimeException bad) {
+            return false;
+        }
+    }
+
+    private void weather(JSONObject all, long time, long now) throws org.json.JSONException {
+        JSONObject current = all.getJSONObject("current");
+        String degrees = Math.round(current.getDouble("temperature_2m")) + "°";
+        int icon = icon(current.getInt("weather_code"));
+        List<Integer> icons = new ArrayList<>();
+        List<String> range = new ArrayList<>();
+        JSONObject daily = all.optJSONObject("daily");
+        if (daily != null) {
+            org.json.JSONArray days = daily.getJSONArray("time");
+            org.json.JSONArray codes = daily.getJSONArray("weather_code");
+            org.json.JSONArray hi = daily.getJSONArray("temperature_2m_max");
+            org.json.JSONArray lo = daily.getJSONArray("temperature_2m_min");
+            String today =
+                    new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT)
+                            .format(new java.util.Date(now));
+            for (int d = 0; d < Math.min(3, codes.length()); d++) {
+                // После полуночи вчерашний день из старых данных не должен стать «Сегодня»
+                if (days.getString(d).compareTo(today) < 0) continue;
+                icons.add(icon(codes.getInt(d)));
+                range.add(Math.round(hi.getDouble(d)) + "° / " + Math.round(lo.getDouble(d)) + "°");
+            }
+        }
+        int[] dayIcons = new int[icons.size()];
+        for (int d = 0; d < dayIcons.length; d++) dayIcons[d] = icons.get(d);
+        screen.temperature = degrees;
+        screen.weatherIcon = icon;
+        screen.dayIcons = dayIcons;
+        screen.dayRange = range.toArray(new String[0]);
+        screen.weatherTime =
+                now - time < 45 * 60_000L
+                        ? ""
+                        : new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT)
+                                .format(new java.util.Date(time));
+        screen.redraw();
     }
 
     void refresh(boolean weather, boolean news) {
@@ -48,41 +100,27 @@ final class Feeds {
                     if (request != generation) return;
                     if (weather) {
                         try {
-                            JSONObject all = new JSONObject(get(METEO));
-                            JSONObject current = all.getJSONObject("current");
-                            int[] days = new int[0];
-                            String[] range = new String[0];
-                            JSONObject daily = all.optJSONObject("daily");
-                            if (daily != null) {
-                                org.json.JSONArray codes = daily.getJSONArray("weather_code");
-                                org.json.JSONArray hi = daily.getJSONArray("temperature_2m_max");
-                                org.json.JSONArray lo = daily.getJSONArray("temperature_2m_min");
-                                int n = Math.min(3, codes.length());
-                                days = new int[n];
-                                range = new String[n];
-                                for (int d = 0; d < n; d++) {
-                                    days[d] = icon(codes.getInt(d));
-                                    range[d] = Math.round(hi.getDouble(d)) + "° / " + Math.round(lo.getDouble(d)) + "°";
-                                }
-                            }
-                            int[] dayIcons = days;
-                            String[] dayRange = range;
-                            String degrees = Math.round(current.getDouble("temperature_2m")) + "°";
-                            int icon = icon(current.getInt("weather_code"));
+                            String raw = get(METEO);
+                            JSONObject all = new JSONObject(raw);
                             ui.post(
                                     () -> {
-                                        if (request == generation) {
-                                            screen.temperature = degrees;
-                                            screen.weatherIcon = icon;
-                                            screen.dayIcons = dayIcons;
-                                            screen.dayRange = dayRange;
-                                            screen.redraw();
+                                        if (request != generation) return;
+                                        long now = System.currentTimeMillis();
+                                        try {
+                                            weather(all, now, now);
+                                            prefs.edit()
+                                                    .putString("weatherCache", raw)
+                                                    .putLong("weatherTime", now)
+                                                    .apply();
+                                        } catch (org.json.JSONException odd) {
+                                            cached(now);
                                         }
                                     });
                         } catch (Exception offline) {
                             ui.post(
                                     () -> {
-                                        if (request == generation) {
+                                        if (request == generation && !cached(System.currentTimeMillis())) {
+                                            screen.weatherTime = "";
                                             screen.temperature = "–°";
                                             screen.weatherIcon = R.drawable.cloud;
                                             screen.redraw();
