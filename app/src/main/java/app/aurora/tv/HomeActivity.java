@@ -197,7 +197,7 @@ public final class HomeActivity extends Activity {
         nextFetch = SystemClock.elapsedRealtime() + 15 * 60 * 1000;
         screen.newsEnabled(enabled("news"));
         feeds.refresh(
-                !screen.parts.get("weather").hidden,
+                !screen.parts.get("network").hidden,
                 enabled("news") && !screen.parts.get("news").hidden);
     }
 

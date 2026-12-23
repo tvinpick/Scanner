@@ -170,6 +170,9 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         // Android clips an alpha layer to the measured View even with clipChildren disabled.
         reserve("apps", 104, 28);
         reserve("settings", 104, 28);
+        fx.measure(
+                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
         for (Piece part : elements.values()) {
             if (part.getVisibility() == GONE) continue;
             int w = Math.round(part.width * ux) + part.getPaddingLeft() + part.getPaddingRight();
@@ -189,6 +192,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        fx.layout(0, 0, right - left, bottom - top); // слой движения на весь экран, под элементами
         for (Piece part : elements.values()) {
             if (part.getVisibility() == GONE) continue;
             int x = Math.round(part.left * ux) - part.getPaddingLeft();
