@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Аврора · Заметки</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:radial-gradient(ellipse at 70% 0%,#222b34,transparent 60%),#040608;color-scheme:dark}
+body{margin:0 auto;width:min(94vw,460px);color:#f3f6fa;font:16px system-ui;padding-bottom:40px}
+h1{font-size:15px;font-weight:500;letter-spacing:7px;text-align:center;margin:28px 0 6px}
+#status{text-align:center;color:#9fb0c4;font-size:13px;min-height:20px;margin-bottom:8px}
+section{margin:16px 0;padding:16px;border:1px solid #ffffff1a;border-radius:22px;background:#ffffff08}
+h2{font-size:12px;letter-spacing:4px;font-weight:500;margin:0 0 10px;color:#bac4ce}
+input,button{font:inherit;color:inherit;border:1px solid #ffffff21;border-top-color:#ffffff38;background:linear-gradient(150deg,#ffffff1e,#ffffff07);border-radius:14px}
+input{height:48px;padding:0 14px;background:#0003;width:100%}
+button{height:48px;padding:0 16px;transition:transform .12s}button:active{transform:scale(.95)}
+.main{background:linear-gradient(145deg,#fff,#c8d1db);color:#101519;border:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row input[type=date],.row input[type=datetime-local]{flex:1;min-width:160px;width:auto}
+.item{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid #ffffff10}
+.item span{flex:1;line-height:1.3}.item small{display:block;color:#9fb0c4;font-size:13px}
+.item button{height:36px;width:36px;padding:0;border-radius:11px}
+.empty{color:#8c99a8;font-size:14px;padding:6px 2px}
+label{display:flex;gap:8px;align-items:center;color:#bac4ce;font-size:14px}
+label input{width:20px;height:20px}
+.hint{color:#8c99a8;font-size:13px;line-height:1.45;margin:6px 2px 0}
+</style>
+<h1>AURORA</h1>
+<div id="status"></div>
+<section id="tv"><h2>ТЕЛЕВИЗОР</h2>
+ <div class="row"><input id="key" inputmode="numeric" maxlength="8" placeholder="Код из меню «Пульт на телефоне»"><button class="main" id="keyok">ОК</button></div>
+ <p class="hint">На телевизоре: Меню → Пульт на телефоне → включите «Пульт» → «Код для приложения «Заметки»». Нужно один раз.</p>
+</section>
+<section><h2>ЗАМЕТКИ</h2><div id="notes"></div>
+ <div class="row"><input id="nt" placeholder="Например: купить молоко" maxlength="120"></div>
+ <div class="row"><input id="nw" type="datetime-local"><button class="main" id="na">Добавить</button></div>
+</section>
+<section><h2>СОБЫТИЯ</h2><div id="events"></div>
+ <div class="row"><input id="en" placeholder="Например: день рождения" maxlength="40"></div>
+ <div class="row"><input id="ed" type="date"><label><input id="ey" type="checkbox" checked> каждый год</label><button class="main" id="ea">Добавить</button></div>
+</section>
+<p class="hint" style="text-align:center">Всё хранится на телефоне. Дома, в одной сети с телевизором, изменения уходят на экран сами.</p>
+<script>
+const $=s=>document.querySelector(s)
+let plan={notes:[],events:[]}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8)
+function when(at){return new Date(at).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}
+function day(d){const p=d.split('-');return d.length==5?p[1]+'.'+p[0]+' · каждый год':p[2]+'.'+p[1]+'.'+p[0]}
+function draw(){
+ $('#notes').innerHTML=plan.notes.map((x,i)=>'<div class="item"><span>'+esc(x.text)+(x.at?'<small>'+when(x.at)+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
+ $('#events').innerHTML=plan.events.map((x,i)=>'<div class="item"><span>'+esc(x.name)+'<small>'+day(x.date)+'</small></span><button data-e="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
+ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{plan.notes.splice(+b.dataset.n,1);save()})
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{plan.events.splice(+b.dataset.e,1);save()})}
+function save(){draw();Aurora.save(JSON.stringify({notes:plan.notes,events:plan.events}))}
+window.refresh=function(){const s=JSON.parse(Aurora.state());plan={notes:s.notes||[],events:s.events||[]};$('#status').textContent=s.status||'';
+ $('#tv').style.display=s.key?'none':'';draw()}
+$('#keyok').onclick=()=>{const k=$('#key').value.replace(/\D/g,'');if(k.length==8){Aurora.key(k);$('#key').value=''}else $('#status').textContent='Код — 8 цифр'}
+$('#status').onclick=()=>{$('#tv').style.display='';Aurora.sync()}
+$('#na').onclick=()=>{const t=$('#nt').value.trim();if(!t)return;const w=$('#nw').value;plan.notes.push({id:uid(),text:t,at:w?new Date(w).getTime():0});$('#nt').value='';$('#nw').value='';save()}
+$('#ea').onclick=()=>{const t=$('#en').value.trim(),d=$('#ed').value;if(!t||!d)return;plan.events.push({id:uid(),name:t,date:$('#ey').checked?d.slice(5):d});$('#en').value='';save()}
+refresh()
+</script></html>

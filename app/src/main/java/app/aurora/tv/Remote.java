@@ -13,6 +13,9 @@ final class Remote implements Closeable {
 
     /** Заметки и события: отдать текущие и сохранить присланные с телефона. */
     interface Store {
+        /** Постоянный код для приложения «Аврора · Заметки» на телефоне. */
+        String appKey();
+
         String load();
 
         boolean save(String body);
@@ -151,10 +154,14 @@ final class Remote implements Closeable {
 
     /** Свой сайт и верный код; после 5 ошибок — минута паузы. */
     private int check(Map<String, String> headers) {
-        if (!("http://" + host).equals(headers.get("origin"))) return 403;
+        String origin = headers.get("origin");
+        // Браузер всегда шлёт Origin; без него приходит только приложение со своим постоянным кодом
+        boolean app = origin == null && store != null && headers.containsKey("x-aurora-app");
+        if (!app && !("http://" + host).equals(origin)) return 403;
         long now = System.nanoTime();
         if (blockedUntil != 0 && now < blockedUntil) return 429;
-        if (!code.equals(headers.get("x-aurora"))) {
+        boolean ok = app ? store.appKey().equals(headers.get("x-aurora-app")) : code.equals(headers.get("x-aurora"));
+        if (!ok) {
             if (++errors >= 5) {
                 blockedUntil = now + 60_000_000_000L;
                 errors = 0;

@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+def password = providers.environmentVariable("TV_SIGNING_PASSWORD").orNull
+
+android {
+    namespace 'app.aurora.notes'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.aurora.notes'
+        minSdk 26
+        targetSdk 34
+        versionCode providers.environmentVariable("BUILD_NUMBER")
+                .getOrElse(rootProject.file("version-code.txt").text.trim()).toInteger()
+        versionName "1.0.${versionCode}"
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    signingConfigs {
+        if (password) {
+            release {
+                storeFile rootProject.file(providers.environmentVariable("TV_SIGNING_FILE").getOrElse("aurora.p12"))
+                storeType "PKCS12"
+                storePassword password
+                keyAlias "aurora"
+                keyPassword password
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (password) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

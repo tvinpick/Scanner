@@ -4,6 +4,8 @@ import android.app.*;
 import android.content.*;
 import android.media.tv.TvInputManager;
 import android.net.*;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
 import android.os.*;
 import android.provider.Settings;
 import android.widget.Toast;
@@ -149,6 +151,7 @@ public final class AssistService extends Service {
                             active = server;
                             if (ticket != generation) return;
                             status = server.connection();
+                            announce(true);
                             server.serve();
                         }
                     } catch (IOException e) {
@@ -181,8 +184,23 @@ public final class AssistService extends Service {
         return true;
     }
 
+    /** Постоянный код приложения «Заметки»: создаётся один раз и не меняется при перезапуске. */
+    static String appKey(SharedPreferences prefs) {
+        String key = prefs.getString("appKey", "");
+        if (!key.matches("\\d{8}")) {
+            key = String.format(java.util.Locale.ROOT, "%08d", new java.security.SecureRandom().nextInt(100_000_000));
+            prefs.edit().putString("appKey", key).commit();
+        }
+        return key;
+    }
+
     private final Remote.Store planner =
             new Remote.Store() {
+                @Override
+                public String appKey() {
+                    return AssistService.appKey(catalog.prefs);
+                }
+
                 @Override
                 public String load() {
                     return Planner.toJson(
@@ -223,7 +241,50 @@ public final class AssistService extends Service {
         }
     }
 
+    private NsdManager.RegistrationListener announced;
+
+    /** Телефонное приложение находит ТВ по имени в сети, даже если адрес поменялся. */
+    private void announce(boolean on) {
+        ui.post(
+                () -> {
+                    NsdManager nsd = (NsdManager) getSystemService(NSD_SERVICE);
+                    if (nsd == null) return;
+                    if (announced != null) {
+                        try {
+                            nsd.unregisterService(announced);
+                        } catch (IllegalArgumentException ignored) {
+                        }
+                        announced = null;
+                    }
+                    if (!on) return;
+                    NsdServiceInfo info = new NsdServiceInfo();
+                    info.setServiceName("Aurora TV");
+                    info.setServiceType("_aurora._tcp");
+                    info.setPort(8424);
+                    announced =
+                            new NsdManager.RegistrationListener() {
+                                @Override
+                                public void onRegistrationFailed(NsdServiceInfo s, int e) {}
+
+                                @Override
+                                public void onUnregistrationFailed(NsdServiceInfo s, int e) {}
+
+                                @Override
+                                public void onServiceRegistered(NsdServiceInfo s) {}
+
+                                @Override
+                                public void onServiceUnregistered(NsdServiceInfo s) {}
+                            };
+                    try {
+                        nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, announced);
+                    } catch (RuntimeException e) {
+                        announced = null;
+                    }
+                });
+    }
+
     private void closeSocket() {
+        announce(false);
         generation++;
         Remote server = active;
         if (server != null) {

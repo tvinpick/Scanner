@@ -75,4 +75,39 @@ public class RemoteTest {
         assertEquals(429, send("POST /key/home", address, pin));
         assertTrue(commands.isEmpty());
     }
+
+    private String raw(String head, String body) throws Exception {
+        try (Socket client = new Socket("127.0.0.1", port)) {
+            client.setSoTimeout(2500);
+            byte[] data = body.getBytes(StandardCharsets.UTF_8);
+            String header = head + " HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\nX-Aurora-App: 12345678\r\nContent-Length: " + data.length + "\r\n\r\n";
+            OutputStream out = client.getOutputStream();
+            out.write(header.getBytes(StandardCharsets.US_ASCII));
+            out.write(data);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
+            StringBuilder all = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) all.append(line).append('\n');
+            return all.toString();
+        }
+    }
+
+    @Test
+    public void phoneAppUsesPermanentKeyWithoutOrigin() throws Exception {
+        server.close();
+        thread.join(2000);
+        String[] saved = {"{}"};
+        server = new Remote(InetAddress.getByName("127.0.0.1"), 0, new byte[] {65}, commands::add,
+                new Remote.Store() {
+                    public String appKey() { return "12345678"; }
+                    public String load() { return saved[0]; }
+                    public boolean save(String body) { saved[0] = body; return true; }
+                });
+        thread = new Thread(server::serve);
+        thread.start();
+        port = new URI(server.connection().split("   ·   ")[0]).getPort();
+        assertTrue(raw("POST /planner/set", "{\"notes\":[]}").startsWith("HTTP/1.1 200"));
+        assertEquals("{\"notes\":[]}", saved[0]);
+        assertTrue(raw("POST /planner/get", "").contains("{\"notes\":[]}"));
+    }
 }

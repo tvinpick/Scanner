@@ -14,26 +14,45 @@ import java.util.regex.Pattern;
 
 /** Заметки и события семьи: хранятся в настройках как JSON, приходят с телефона. */
 final class Planner {
-    static final String DEFAULT_EVENTS = "[{\"name\":\"Новый год\",\"date\":\"01-01\"}]";
+    static final String DEFAULT_EVENTS = "[{\"id\":\"newyear\",\"name\":\"Новый год\",\"date\":\"01-01\"}]";
     private static final Pattern YEARLY = Pattern.compile("(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
     private static final Pattern ONCE = Pattern.compile("20\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
     private static final int MAX = 20;
     private static final long KEEP_PAST = 6 * 3600_000L;
 
+    private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,24}");
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /** Постоянный номер записи: по нему телефон понимает, что добавлено и что удалено. */
+    private static String id(String given) {
+        if (given != null && ID.matcher(given).matches()) return given;
+        return Long.toString(Math.abs(RANDOM.nextLong()), 36);
+    }
+
     static final class Note {
-        final String text;
+        final String id, text;
         final long at; // 0 — без времени
 
         Note(String text, long at) {
+            this(null, text, at);
+        }
+
+        Note(String id, String text, long at) {
+            this.id = id(id);
             this.text = text;
             this.at = at;
         }
     }
 
     static final class Event {
-        final String name, date; // MM-DD каждый год или YYYY-MM-DD один раз
+        final String id, name, date; // MM-DD каждый год или YYYY-MM-DD один раз
 
         Event(String name, String date) {
+            this(null, name, date);
+        }
+
+        Event(String id, String name, String date) {
+            this.id = id(id);
             this.name = name;
             this.date = date;
         }
@@ -55,7 +74,7 @@ final class Planner {
                 if (o == null) continue;
                 String text = clean(o.optString("text"), 120);
                 long at = Math.max(0, o.optLong("at", 0));
-                if (!text.isEmpty()) out.add(new Note(text, at));
+                if (!text.isEmpty()) out.add(new Note(o.optString("id", null), text, at));
             }
         } catch (JSONException ignored) {
             // Повреждённая запись не должна ломать главный экран.
@@ -72,7 +91,7 @@ final class Planner {
                 if (o == null) continue;
                 String name = clean(o.optString("name"), 40), date = o.optString("date");
                 if (!name.isEmpty() && (YEARLY.matcher(date).matches() || ONCE.matcher(date).matches()))
-                    out.add(new Event(name, date));
+                    out.add(new Event(o.optString("id", null), name, date));
             }
         } catch (JSONException ignored) {
         }
@@ -83,8 +102,8 @@ final class Planner {
         JSONObject root = new JSONObject();
         try {
             JSONArray n = new JSONArray(), e = new JSONArray();
-            for (Note note : notes) n.put(new JSONObject().put("text", note.text).put("at", note.at));
-            for (Event event : events) e.put(new JSONObject().put("name", event.name).put("date", event.date));
+            for (Note note : notes) n.put(new JSONObject().put("id", note.id).put("text", note.text).put("at", note.at));
+            for (Event event : events) e.put(new JSONObject().put("id", event.id).put("name", event.name).put("date", event.date));
             root.put("notes", n).put("events", e);
         } catch (JSONException ignored) {
         }

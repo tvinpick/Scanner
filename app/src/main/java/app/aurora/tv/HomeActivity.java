@@ -760,6 +760,8 @@ public final class HomeActivity extends Activity {
                 });
         if (enabled("remote")) {
             remoteStatus.run();
+            String key = AssistService.appKey(prefs);
+            panel.add("Код для приложения «Заметки»  ·  " + key.substring(0, 4) + " " + key.substring(4), () -> {});
             panel.add("Скрыть код", this::close);
         }
     }

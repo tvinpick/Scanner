@@ -50,6 +50,9 @@ jobs:
           signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           "$signer" verify --verbose "$apk"
           cp "$apk" result/TvLauncher.apk
+          notes=notes/build/outputs/apk/release/notes-release.apk
+          "$signer" verify "$notes"
+          cp "$notes" result/AuroraNotes.apk
       - name: Статус сборки
         if: always()
         run: |
@@ -88,6 +91,9 @@ jobs:
           git add -f build.log status.txt
           if [[ -f "$GITHUB_WORKSPACE/result/TvLauncher.apk" ]]; then
             git add -f TvLauncher.apk
+          fi
+          if [[ -f "$GITHUB_WORKSPACE/result/AuroraNotes.apk" ]]; then
+            git add -f AuroraNotes.apk
           fi
           git commit --allow-empty -m "Aurora $BUILD_NUMBER · ${{ steps.apk.outcome }}"
           git push origin HEAD:refs/heads/builds-aurora

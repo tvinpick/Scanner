@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = 'AuroraTV'
-include ':app'
+include ':app', ':notes'
