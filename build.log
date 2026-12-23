@@ -13,9 +13,9 @@ To honour the JVM settings for this build a single-use Daemon process will be fo
 Daemon will be stopped at the end of the build 
 > Task :app:preBuild UP-TO-DATE
 > Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResValues
 > Task :app:javaPreCompileDebug
 > Task :app:checkDebugAarMetadata
-> Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
@@ -32,16 +32,16 @@ Daemon will be stopped at the end of the build
 > Task :notes:preBuild UP-TO-DATE
 > Task :notes:preDebugBuild UP-TO-DATE
 > Task :notes:javaPreCompileDebug
-> Task :notes:checkDebugAarMetadata
 > Task :app:processDebugManifestForPackage
+> Task :notes:checkDebugAarMetadata
 > Task :notes:generateDebugResValues
 > Task :notes:mapDebugSourceSetPaths
 > Task :notes:generateDebugResources
 > Task :notes:mergeDebugResources
 > Task :notes:packageDebugResources
 > Task :notes:createDebugCompatibleScreenManifests
-> Task :notes:extractDeepLinksDebug
 > Task :notes:parseDebugLocalResources
+> Task :notes:extractDeepLinksDebug
 > Task :notes:processDebugMainManifest
 > Task :notes:processDebugManifest
 > Task :notes:processDebugManifestForPackage
@@ -55,16 +55,20 @@ Daemon will be stopped at the end of the build
 > Task :app:generateReleaseResValues
 > Task :app:mapReleaseSourceSetPaths
 > Task :app:generateReleaseResources
-> Task :app:processDebugResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
 > Task :notes:processDebugResources
+> Task :app:processDebugResources
 
 > Task :app:compileDebugJavaWithJavac
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 
 > Task :app:mergeReleaseResources
-> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
 
 > Task :notes:compileDebugJavaWithJavac
 Note: /home/runner/work/Scanner/Scanner/notes/src/main/java/app/aurora/notes/Sync.java uses or overrides a deprecated API.
@@ -72,19 +76,15 @@ Note: Recompile with -Xlint:deprecation for details.
 
 > Task :app:compileDebugUnitTestJavaWithJavac
 > Task :app:testDebugUnitTest
+> Task :app:processReleaseManifestForPackage
 > Task :notes:bundleDebugClassesToRuntimeJar
 > Task :notes:bundleDebugClassesToCompileJar
 > Task :app:packageReleaseResources
 > Task :notes:compileDebugUnitTestJavaWithJavac
 > Task :notes:testDebugUnitTest
-> Task :app:createReleaseCompatibleScreenManifests
 > Task :app:parseReleaseLocalResources
-> Task :app:extractDeepLinksRelease
-> Task :app:processReleaseMainManifest
-> Task :app:processReleaseManifest
 > Task :app:extractProguardFiles
 > Task :app:mergeReleaseJniLibFolders
-> Task :app:processReleaseManifestForPackage
 > Task :app:mergeReleaseNativeLibs NO-SOURCE
 > Task :app:stripReleaseDebugSymbols NO-SOURCE
 > Task :app:extractReleaseNativeSymbolTables NO-SOURCE
@@ -94,14 +94,13 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseArtProfile
 > Task :app:mergeReleaseShaders
-> Task :app:mergeExtDexRelease
 > Task :app:compileReleaseShaders NO-SOURCE
 > Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeExtDexRelease
 > Task :app:mergeReleaseAssets
 > Task :app:compressReleaseAssets
-> Task :app:extractReleaseVersionControlInfo
 > Task :app:processReleaseResources
-> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:extractReleaseVersionControlInfo
 
 > Task :app:compileReleaseJavaWithJavac
 Note: Some input files use or override a deprecated API.
@@ -110,36 +109,37 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:generateReleaseLintVitalReportModel
 > Task :app:dexBuilderRelease
 > Task :app:mergeReleaseGlobalSynthetics
+> Task :app:processReleaseJavaRes NO-SOURCE
 > Task :app:mergeReleaseJavaResource
 > Task :app:collectReleaseDependencies
 > Task :app:sdkReleaseDependencyData
-> Task :app:optimizeReleaseResources
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
+> Task :app:mergeDexRelease
 > Task :app:writeReleaseSigningConfigVersions
+> Task :app:compileReleaseArtProfile
 > Task :notes:preReleaseBuild UP-TO-DATE
-> Task :notes:checkReleaseAarMetadata
 > Task :notes:javaPreCompileRelease
+> Task :app:optimizeReleaseResources
+> Task :notes:checkReleaseAarMetadata
 > Task :notes:generateReleaseResValues
 > Task :notes:mapReleaseSourceSetPaths
 > Task :notes:generateReleaseResources
-> Task :app:mergeDexRelease
-> Task :app:compileReleaseArtProfile
-> Task :notes:mergeReleaseResources
 > Task :notes:packageReleaseResources
-> Task :notes:createReleaseCompatibleScreenManifests
+> Task :notes:mergeReleaseResources
 > Task :notes:parseReleaseLocalResources
+> Task :notes:createReleaseCompatibleScreenManifests
 > Task :notes:extractDeepLinksRelease
 > Task :notes:processReleaseMainManifest
 > Task :notes:processReleaseManifest
 > Task :notes:extractProguardFiles
+> Task :notes:processReleaseManifestForPackage
 > Task :notes:mergeReleaseJniLibFolders
 > Task :notes:mergeReleaseNativeLibs NO-SOURCE
 > Task :notes:stripReleaseDebugSymbols NO-SOURCE
 > Task :notes:extractReleaseNativeSymbolTables NO-SOURCE
 > Task :notes:mergeReleaseNativeDebugMetadata NO-SOURCE
 > Task :notes:checkReleaseDuplicateClasses
-> Task :notes:processReleaseManifestForPackage
 > Task :notes:desugarReleaseFileDependencies
 > Task :notes:mergeReleaseStartupProfile
 > Task :notes:mergeExtDexRelease
@@ -153,13 +153,8 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :notes:processReleaseJavaRes NO-SOURCE
 > Task :notes:mergeReleaseJavaResource
 > Task :notes:collectReleaseDependencies
-> Task :notes:sdkReleaseDependencyData
-> Task :notes:validateSigningRelease
-> Task :notes:writeReleaseAppMetadata
-> Task :notes:writeReleaseSigningConfigVersions
 > Task :notes:processReleaseResources
-> Task :app:packageRelease
-> Task :app:createReleaseApkListingFileRedirect
+> Task :notes:sdkReleaseDependencyData
 
 > Task :notes:compileReleaseJavaWithJavac
 Note: /home/runner/work/Scanner/Scanner/notes/src/main/java/app/aurora/notes/Sync.java uses or overrides a deprecated API.
@@ -168,9 +163,14 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :notes:generateReleaseLintVitalReportModel
 > Task :notes:dexBuilderRelease
 > Task :notes:mergeReleaseGlobalSynthetics
-> Task :notes:optimizeReleaseResources
 > Task :notes:mergeDexRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
 > Task :notes:compileReleaseArtProfile
+> Task :notes:validateSigningRelease
+> Task :notes:writeReleaseAppMetadata
+> Task :notes:writeReleaseSigningConfigVersions
+> Task :notes:optimizeReleaseResources
 > Task :notes:packageRelease
 > Task :notes:createReleaseApkListingFileRedirect
 > Task :app:lintVitalAnalyzeRelease
@@ -181,9 +181,9 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :notes:lintVitalReportRelease
 > Task :notes:lintVitalRelease
 > Task :notes:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/apk-1798021787837.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/apk-1798032096978.json
 
-BUILD SUCCESSFUL in 50s
+BUILD SUCCESSFUL in 58s
 126 actionable tasks: 126 executed
 Verifies
 Verified using v1 scheme (JAR signing): false
