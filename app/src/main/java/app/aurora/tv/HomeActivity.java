@@ -761,7 +761,8 @@ public final class HomeActivity extends Activity {
         if (enabled("remote")) {
             remoteStatus.run();
             String key = AssistService.appKey(prefs);
-            panel.add("Код для приложения «Заметки»  ·  " + key.substring(0, 4) + " " + key.substring(4), () -> {});
+            String pretty = key.substring(0, 4) + " " + key.substring(4);
+            panel.add("Код «Заметок»  ·  " + pretty, () -> message("Код для приложения «Заметки»: " + pretty));
             panel.add("Скрыть код", this::close);
         }
     }
