@@ -27,7 +27,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -45,11 +44,11 @@ jobs:
             echo "Нет секрета TV_SIGNING_PASSWORD: подпись запасным ключом aurora-claude.p12"
             export TV_SIGNING_PASSWORD=aurora-claude TV_SIGNING_FILE=aurora-claude.p12
           fi
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
           # Набор tvChecks пока не обновлён под новую панель и строку значков — гоняем обычные тесты
           gradle --no-daemon --console=plain -Pandroid.useAndroidX=true testDebugUnitTest assembleRelease
           apk=app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$apk"
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$signer" verify --verbose "$apk"
           cp "$apk" result/TvLauncher.apk
       - name: Статус сборки
         if: always()
