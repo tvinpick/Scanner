@@ -93,7 +93,7 @@ final class ThemeGallery {
         new Spec("Рамка · Сияние", 0xffb46bff, 0xffe6dcff, R.drawable.frame_aurora_back, R.drawable.frame_aurora_front),
         new Spec("Рамка · Океан", 0xff22e0ff, 0xffd8f4ff, R.drawable.frame_ocean_back, R.drawable.frame_ocean_front),
         new Spec("Рамка · Графит", 0xffe8edf2, 0xffe8edf2, R.drawable.frame_graphite_back, R.drawable.frame_graphite_front),
-        new Spec("Шёлк", 0xffb9a6ff, 0xffe4e2ee, R.drawable.bg_silk, 0),
+        new Spec("Лунный шёлк", 0xffb9a6ff, 0xffe4e2ee, R.drawable.bg_silk, 0),
         new Spec("Полосы", 0xffd04a5a, 0xffe6e2e2, R.drawable.bg_stripes, 0),
         new Spec("Плитки", 0xff5fb7c2, 0xffd6eef0, R.drawable.bg_squares, 0),
         new Spec("Сеть", 0xffff7a3a, 0xffece6e0, R.drawable.bg_web, 0),
