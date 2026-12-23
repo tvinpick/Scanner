@@ -1,0 +1,167 @@
+package app.aurora.tv;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/** Заметки и события семьи: хранятся в настройках как JSON, приходят с телефона. */
+final class Planner {
+    static final String DEFAULT_EVENTS = "[{\"name\":\"Новый год\",\"date\":\"01-01\"}]";
+    private static final Pattern YEARLY = Pattern.compile("(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
+    private static final Pattern ONCE = Pattern.compile("20\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
+    private static final int MAX = 20;
+    private static final long KEEP_PAST = 6 * 3600_000L;
+
+    static final class Note {
+        final String text;
+        final long at; // 0 — без времени
+
+        Note(String text, long at) {
+            this.text = text;
+            this.at = at;
+        }
+    }
+
+    static final class Event {
+        final String name, date; // MM-DD каждый год или YYYY-MM-DD один раз
+
+        Event(String name, String date) {
+            this.name = name;
+            this.date = date;
+        }
+    }
+
+    private Planner() {}
+
+    private static String clean(String s, int max) {
+        s = s == null ? "" : s.replaceAll("[\\p{Cntrl}]", " ").trim();
+        return s.length() > max ? s.substring(0, max) : s;
+    }
+
+    static List<Note> notes(String json) {
+        List<Note> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(json == null || json.isEmpty() ? "[]" : json);
+            for (int i = 0; i < a.length() && out.size() < MAX; i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o == null) continue;
+                String text = clean(o.optString("text"), 120);
+                long at = Math.max(0, o.optLong("at", 0));
+                if (!text.isEmpty()) out.add(new Note(text, at));
+            }
+        } catch (JSONException ignored) {
+            // Повреждённая запись не должна ломать главный экран.
+        }
+        return out;
+    }
+
+    static List<Event> events(String json) {
+        List<Event> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(json == null ? DEFAULT_EVENTS : json);
+            for (int i = 0; i < a.length() && out.size() < MAX; i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o == null) continue;
+                String name = clean(o.optString("name"), 40), date = o.optString("date");
+                if (!name.isEmpty() && (YEARLY.matcher(date).matches() || ONCE.matcher(date).matches()))
+                    out.add(new Event(name, date));
+            }
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    static String toJson(List<Note> notes, List<Event> events) {
+        JSONObject root = new JSONObject();
+        try {
+            JSONArray n = new JSONArray(), e = new JSONArray();
+            for (Note note : notes) n.put(new JSONObject().put("text", note.text).put("at", note.at));
+            for (Event event : events) e.put(new JSONObject().put("name", event.name).put("date", event.date));
+            root.put("notes", n).put("events", e);
+        } catch (JSONException ignored) {
+        }
+        return root.toString();
+    }
+
+    /** Проверяет присланное с телефона. Возвращает {notes, events} или null. */
+    static String[] accept(String body) {
+        try {
+            JSONObject o = new JSONObject(body);
+            List<Note> n = notes(o.optJSONArray("notes") == null ? "[]" : o.getJSONArray("notes").toString());
+            List<Event> e = events(o.optJSONArray("events") == null ? "[]" : o.getJSONArray("events").toString());
+            JSONObject clean = new JSONObject(toJson(n, e));
+            return new String[] {clean.getJSONArray("notes").toString(), clean.getJSONArray("events").toString()};
+        } catch (JSONException | RuntimeException bad) {
+            return null;
+        }
+    }
+
+    /** Ближайшее событие: {название, «через …» или «Сегодня!»} или null. */
+    static String[] countdown(List<Event> events, Calendar now) {
+        String[] best = null;
+        long bestAt = Long.MAX_VALUE;
+        for (Event event : events) {
+            Calendar day = (Calendar) now.clone();
+            day.set(Calendar.HOUR_OF_DAY, 0);
+            day.set(Calendar.MINUTE, 0);
+            day.set(Calendar.SECOND, 0);
+            day.set(Calendar.MILLISECOND, 0);
+            String[] parts = event.date.split("-");
+            boolean yearly = parts.length == 2;
+            int i = yearly ? 0 : 1;
+            if (!yearly) day.set(Calendar.YEAR, Integer.parseInt(parts[0]));
+            day.set(Calendar.MONTH, Integer.parseInt(parts[i]) - 1);
+            day.set(Calendar.DAY_OF_MONTH, Math.min(Integer.parseInt(parts[i + 1]), day.getActualMaximum(Calendar.DAY_OF_MONTH)));
+            long start = day.getTimeInMillis(), end = start + 24 * 3600_000L;
+            if (yearly && end <= now.getTimeInMillis()) {
+                day.add(Calendar.YEAR, 1);
+                start = day.getTimeInMillis();
+                end = start + 24 * 3600_000L;
+            }
+            if (end <= now.getTimeInMillis() || start >= bestAt) continue;
+            bestAt = start;
+            long left = start - now.getTimeInMillis();
+            best = new String[] {event.name, left <= 0 ? "Сегодня!" : "через " + span(left)};
+        }
+        return best;
+    }
+
+    static String span(long ms) {
+        long minutes = (ms + 59_999) / 60_000, days = minutes / 1440, hours = minutes % 1440 / 60, mins = minutes % 60;
+        if (days > 0) return days + " дн " + hours + " ч";
+        if (hours > 0) return hours + " ч " + mins + " мин";
+        return mins + " мин";
+    }
+
+    /** Заметки для экрана: {время или "", текст, "1" если уже пора}. */
+    static List<String[]> board(List<Note> notes, long now) {
+        List<Note> visible = new ArrayList<>();
+        for (Note note : notes) if (note.at == 0 || note.at > now - KEEP_PAST) visible.add(note);
+        Collections.sort(visible, (a, b) -> Long.compare(a.at == 0 ? Long.MAX_VALUE : a.at, b.at == 0 ? Long.MAX_VALUE : b.at));
+        List<String[]> out = new ArrayList<>();
+        Calendar today = Calendar.getInstance();
+        today.setTimeInMillis(now);
+        for (Note note : visible) {
+            String when = "";
+            if (note.at != 0) {
+                Calendar at = Calendar.getInstance();
+                at.setTimeInMillis(note.at);
+                int days = at.get(Calendar.DAY_OF_YEAR) - today.get(Calendar.DAY_OF_YEAR)
+                        + 365 * (at.get(Calendar.YEAR) - today.get(Calendar.YEAR));
+                String hm = new SimpleDateFormat("HH:mm", Locale.ROOT).format(at.getTime());
+                when = days == 0 ? hm : days == 1 ? "завтра " + hm
+                        : new SimpleDateFormat("d MMM", new Locale("ru")).format(at.getTime()) + " " + hm;
+            }
+            out.add(new String[] {when, note.text, note.at != 0 && note.at <= now ? "1" : ""});
+        }
+        return out;
+    }
+}

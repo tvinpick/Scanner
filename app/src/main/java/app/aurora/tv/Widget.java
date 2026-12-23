@@ -16,6 +16,9 @@ final class Widget {
     private float appliedX, appliedY;
     float anchorX, anchorY;
 
+    /** Новые виджеты появляются выключенными: их включают в меню «Вид». */
+    static final java.util.List<String> OPTIONAL = java.util.Arrays.asList("forecast", "notes", "countdown");
+
     Widget(String id, String name, View... members) {
         this.id = id;
         this.name = name;
@@ -44,7 +47,7 @@ final class Widget {
             dy = prefs.getInt(old + "y", 0);
             size = Math.max(50, Math.min(200, prefs.getInt(old + "size", 100)));
             alpha = Math.max(10, Math.min(100, prefs.getInt(old + "alpha", 100)));
-            hidden = !required && prefs.getBoolean(old + "hidden", false);
+            hidden = !required && prefs.getBoolean(old + "hidden", OPTIONAL.contains(id));
             return;
         }
         try {

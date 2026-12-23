@@ -23,7 +23,8 @@ import java.util.regex.Pattern;
 
 final class Feeds {
     private static final String METEO =
-            "https://api.open-meteo.com/v1/forecast?latitude=49.95&longitude=11.58&current=temperature_2m,weather_code";
+            "https://api.open-meteo.com/v1/forecast?latitude=49.95&longitude=11.58&current=temperature_2m,weather_code"
+                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FBerlin&forecast_days=3";
     private static final String CHANNEL = "https://t.me/s/Bayreuth24";
     private static final Pattern TEXT =
             Pattern.compile(
@@ -47,8 +48,25 @@ final class Feeds {
                     if (request != generation) return;
                     if (weather) {
                         try {
-                            JSONObject current =
-                                    new JSONObject(get(METEO)).getJSONObject("current");
+                            JSONObject all = new JSONObject(get(METEO));
+                            JSONObject current = all.getJSONObject("current");
+                            int[] days = new int[0];
+                            String[] range = new String[0];
+                            JSONObject daily = all.optJSONObject("daily");
+                            if (daily != null) {
+                                org.json.JSONArray codes = daily.getJSONArray("weather_code");
+                                org.json.JSONArray hi = daily.getJSONArray("temperature_2m_max");
+                                org.json.JSONArray lo = daily.getJSONArray("temperature_2m_min");
+                                int n = Math.min(3, codes.length());
+                                days = new int[n];
+                                range = new String[n];
+                                for (int d = 0; d < n; d++) {
+                                    days[d] = icon(codes.getInt(d));
+                                    range[d] = Math.round(hi.getDouble(d)) + "° / " + Math.round(lo.getDouble(d)) + "°";
+                                }
+                            }
+                            int[] dayIcons = days;
+                            String[] dayRange = range;
                             String degrees = Math.round(current.getDouble("temperature_2m")) + "°";
                             int icon = icon(current.getInt("weather_code"));
                             ui.post(
@@ -56,6 +74,8 @@ final class Feeds {
                                         if (request == generation) {
                                             screen.temperature = degrees;
                                             screen.weatherIcon = icon;
+                                            screen.dayIcons = dayIcons;
+                                            screen.dayRange = dayRange;
                                             screen.redraw();
                                         }
                                     });

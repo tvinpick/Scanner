@@ -11,6 +11,13 @@ final class Remote implements Closeable {
         boolean send(String key);
     }
 
+    /** Заметки и события: отдать текущие и сохранить присланные с телефона. */
+    interface Store {
+        String load();
+
+        boolean save(String body);
+    }
+
     private static final List<String> KEYS =
             Arrays.asList(
                     "up", "down", "left", "right", "ok", "menu", "home", "apps", "back", "youtube",
@@ -18,6 +25,7 @@ final class Remote implements Closeable {
     private final String code =
             String.format(Locale.ROOT, "%08d", new SecureRandom().nextInt(100_000_000));
     private final Commands commands;
+    private final Store store;
     private final byte[] page;
     private final ServerSocket server;
     private final String host;
@@ -26,8 +34,13 @@ final class Remote implements Closeable {
     private volatile Socket current;
 
     Remote(InetAddress address, int port, byte[] page, Commands commands) throws IOException {
+        this(address, port, page, commands, null);
+    }
+
+    Remote(InetAddress address, int port, byte[] page, Commands commands, Store store) throws IOException {
         this.page = page;
         this.commands = commands;
+        this.store = store;
         server = new ServerSocket(port, 4, address);
         host = address.getHostAddress() + ":" + server.getLocalPort();
     }
@@ -77,7 +90,34 @@ final class Remote implements Closeable {
         }
         int status = 404;
         byte[] body = new byte[0];
+        String type = "text/html";
         if (!host.equals(headers.get("host"))) status = 403;
+        else if (store != null && lines[0].equals("POST /planner/get HTTP/1.1")) {
+            status = check(headers);
+            if (status == 200) {
+                body = store.load().getBytes(StandardCharsets.UTF_8);
+                type = "application/json";
+            }
+        } else if (store != null && lines[0].equals("POST /planner/set HTTP/1.1")) {
+            int length;
+            try {
+                length = Integer.parseInt(headers.getOrDefault("content-length", "-1"));
+            } catch (NumberFormatException e) {
+                length = -1;
+            }
+            status = check(headers);
+            if (status == 200 && (length < 0 || length > 16384)) status = 413;
+            if (status == 200) {
+                byte[] data = new byte[length];
+                int read = 0;
+                while (read < length) {
+                    int got = input.read(data, read, length - read);
+                    if (got < 0 || System.nanoTime() - start > 4_000_000_000L) return;
+                    read += got;
+                }
+                status = store.save(new String(data, StandardCharsets.UTF_8)) ? 200 : 400;
+            }
+        }
         else if (lines[0].equals("GET / HTTP/1.1")) {
             status = 200;
             body = page;
@@ -89,7 +129,7 @@ final class Remote implements Closeable {
                 "HTTP/1.1 "
                         + status
                         + " Result\r\n"
-                        + "Content-Type: text/html; charset=utf-8\r\n"
+                        + "Content-Type: " + type + "; charset=utf-8\r\n"
                         + "Cache-Control: no-store\r\n"
                         + "X-Frame-Options: DENY\r\n"
                         + "Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline';"
@@ -104,7 +144,14 @@ final class Remote implements Closeable {
     }
 
     private int authorize(Map<String, String> headers, String key) {
-        if (!("http://" + host).equals(headers.get("origin")) || !KEYS.contains(key)) return 403;
+        if (!KEYS.contains(key)) return 403;
+        int status = check(headers);
+        return status != 200 ? status : commands.send(key) ? 200 : 409;
+    }
+
+    /** Свой сайт и верный код; после 5 ошибок — минута паузы. */
+    private int check(Map<String, String> headers) {
+        if (!("http://" + host).equals(headers.get("origin"))) return 403;
         long now = System.nanoTime();
         if (blockedUntil != 0 && now < blockedUntil) return 429;
         if (!code.equals(headers.get("x-aurora"))) {
@@ -115,7 +162,7 @@ final class Remote implements Closeable {
             return 403;
         }
         errors = 0;
-        return commands.send(key) ? 200 : 409;
+        return 200;
     }
 
     @Override

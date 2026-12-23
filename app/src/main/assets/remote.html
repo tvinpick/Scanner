@@ -16,6 +16,13 @@ button{height:68px;transition:transform .14s}button:active{transform:scale(.94)}
 button:active,#ok{background:linear-gradient(145deg,#fff,#c8d1db);color:#101519;box-shadow:0 6px 26px #dceeff15}
 button:nth-child(n+10){margin-top:14px;font-size:15px}
 #state{min-height:44px;color:#bac4ce;font-size:14px}
+section{text-align:left;margin:28px 0;padding:16px;border:1px solid #ffffff1a;border-radius:20px;background:#ffffff08}
+section h2{font-size:13px;letter-spacing:4px;font-weight:500;margin:0 0 12px;color:#bac4ce}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}.row input{height:46px;letter-spacing:0;text-align:left;padding:0 12px;border-radius:14px}
+.row button{height:46px;margin:0;padding:0 14px;border-radius:14px;font-size:15px;flex:none}
+.item{display:flex;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid #ffffff10;font-size:15px}.item span{flex:1}.item small{color:#9fb0c4}
+.item button{height:34px;width:34px;padding:0;margin:0;border-radius:10px;font-size:16px}
+label.y{font-size:13px;color:#bac4ce;white-space:nowrap}
 </style>
 <h1>AURORA</h1>
 <input id="code" aria-label="Код с экрана ТВ" placeholder="Код с экрана ТВ" type="password" maxlength="8" inputmode="numeric" autocomplete="off">
@@ -25,13 +32,39 @@ button:nth-child(n+10){margin-top:14px;font-size:15px}
 <button data-key="back">Назад</button><button data-key="down">↓</button><button data-key="apps">Все</button>
 <button data-key="youtube">YouTube</button><button data-key="xbox">Xbox</button><button data-key="usb">Флешка</button>
 </main><p id="state">Пульт управляет главным экраном</p>
+<section><h2>ЗАМЕТКИ</h2><div id="notes"></div>
+<div class="row"><input id="nt" placeholder="Купить молоко" maxlength="120"></div>
+<div class="row"><input id="nw" type="datetime-local"><button id="na">Добавить</button></div></section>
+<section><h2>СОБЫТИЯ</h2><div id="events"></div>
+<div class="row"><input id="en" placeholder="День рождения" maxlength="40"></div>
+<div class="row"><input id="ed" type="date"><label class="y"><input id="ey" type="checkbox" style="width:auto;height:auto"> каждый год</label><button id="ea">Добавить</button></div></section>
 <script>
 const statusLine=document.querySelector('#state'),pin=document.querySelector('#code')
-document.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+document.querySelectorAll('button[data-key]').forEach(button=>button.onclick=async()=>{
  if(!/^\d{8}$/.test(pin.value)){statusLine.textContent='Введите 8 цифр с телевизора';return}
  try{
   const result=await fetch('/key/'+button.dataset.key,{method:'POST',headers:{'X-Aurora':pin.value}})
   statusLine.textContent=({200:'Команда отправлена',403:'Проверьте код',409:'Сначала откройте Аврору',429:'Повторите через минуту'})[result.status]||'Команда недоступна'
  }catch(e){statusLine.textContent='Проверьте подключение к ТВ'}
 })
+let plan=null
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
+async function call(path,body){
+ if(!/^\d{8}$/.test(pin.value)){statusLine.textContent='Введите 8 цифр с телевизора';return null}
+ try{const r=await fetch(path,{method:'POST',headers:{'X-Aurora':pin.value,'Content-Type':'application/json'},body:body||''})
+  if(r.status!==200){statusLine.textContent=({403:'Проверьте код',429:'Повторите через минуту',413:'Слишком много текста'})[r.status]||'Не получилось';return null}
+  return r}catch(e){statusLine.textContent='Проверьте подключение к ТВ';return null}}
+function draw(){
+ const n=document.querySelector('#notes'),e=document.querySelector('#events')
+ n.innerHTML=plan.notes.map((x,i)=>'<div class="item"><span>'+esc(x.text)+(x.at?' <small>'+new Date(x.at).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="item"><small>Пока пусто</small></div>'
+ e.innerHTML=plan.events.map((x,i)=>'<div class="item"><span>'+esc(x.name)+' <small>'+(x.date.length==5?x.date.split('-').reverse().join('.')+' · каждый год':x.date.split('-').reverse().join('.'))+'</small></span><button data-e="'+i+'">✕</button></div>').join('')||'<div class="item"><small>Пока пусто</small></div>'
+ n.querySelectorAll('button').forEach(b=>b.onclick=()=>{plan.notes.splice(+b.dataset.n,1);save()})
+ e.querySelectorAll('button').forEach(b=>b.onclick=()=>{plan.events.splice(+b.dataset.e,1);save()})}
+async function load(){const r=await call('/planner/get');if(r){plan=await r.json();draw();statusLine.textContent='Заметки загружены'}}
+async function save(){const r=await call('/planner/set',JSON.stringify(plan));if(r){statusLine.textContent='Сохранено на телевизоре';draw()}}
+pin.addEventListener('input',()=>{if(/^\d{8}$/.test(pin.value))load()})
+document.querySelector('#na').onclick=async()=>{const t=document.querySelector('#nt').value.trim();if(!t)return;if(!plan)await load();if(!plan)return
+ const w=document.querySelector('#nw').value;plan.notes.push({text:t,at:w?new Date(w).getTime():0});document.querySelector('#nt').value='';document.querySelector('#nw').value='';save()}
+document.querySelector('#ea').onclick=async()=>{const t=document.querySelector('#en').value.trim(),d=document.querySelector('#ed').value;if(!t||!d)return;if(!plan)await load();if(!plan)return
+ plan.events.push({name:t,date:document.querySelector('#ey').checked?d.slice(5):d});document.querySelector('#en').value='';save()}
 </script></html>

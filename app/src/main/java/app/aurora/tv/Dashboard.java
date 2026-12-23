@@ -68,6 +68,10 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     private String clock = "", date = "", track = "", label = "";
     String temperature = "–°", headlines = "";
     int weatherIcon = R.drawable.cloud;
+    int[] dayIcons = new int[0];
+    String[] dayRange = new String[0];
+    private List<String[]> board = new java.util.ArrayList<>();
+    private String[] countdown;
     private long focusTime, lastFrame, startTime;
     private boolean running, scheduled, snapshot;
     private boolean arranging, art, keyPressed;
@@ -140,6 +144,9 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         group("news", "Новости", new Piece("news", 54, 273, 852, 22));
         group("playing", "Сейчас играет", new Piece("playing", 300, 75, 360, 26));
         group("label", "Название приложения", new Piece("label", 390, 449, 180, 24));
+        group("forecast", "Прогноз на 3 дня", new Piece("forecast", 690, 84, 216, 80));
+        group("countdown", "Обратный отсчёт", new Piece("countdown", 690, 176, 216, 62));
+        group("notes", "Заметки", new Piece("notes", 54, 84, 240, 132));
         group("tiles", "Плитки", new Piece("tiles", 180, 358, 600, 80));
         elements.get("label").bringToFront();
         group(
@@ -281,7 +288,33 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         date = Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
         elements.get("clock").invalidate();
         elements.get("date").invalidate();
+        planner();
         invalidate();
+    }
+
+    /** Заметки и события из настроек: пересчёт раз в минуту и после правки с телефона. */
+    void planner() {
+        if (prefs == null) return;
+        long now = System.currentTimeMillis();
+        board = Planner.board(Planner.notes(prefs.getString("notes", "[]")), now);
+        countdown = Planner.countdown(Planner.events(prefs.getString("events", Planner.DEFAULT_EVENTS)), java.util.Calendar.getInstance());
+        for (String id : new String[] {"notes", "countdown", "forecast"})
+            if (elements.containsKey(id)) elements.get(id).invalidate();
+    }
+
+    /** Включает или выключает виджет и сохраняет это в его расположении. */
+    boolean toggleWidget(String id) {
+        Widget w = parts.get(id);
+        w.hidden = !w.hidden;
+        SharedPreferences.Editor e = prefs.edit();
+        w.save(e);
+        e.apply();
+        applyLayout();
+        return !w.hidden;
+    }
+
+    boolean widgetOn(String id) {
+        return parts.containsKey(id) && !parts.get(id).hidden;
     }
 
     private ThemeFx fx;
@@ -594,6 +627,12 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
                 && !parts.get("news").hidden;
     }
 
+    /** Тёмная стеклянная подложка под информационные виджеты, чтобы текст читался на любой теме. */
+    private void panelBack(Canvas c, Piece w) {
+        rect(c, 0, 0, w.width, w.height, 14, 0x66080b10, 0);
+        rect(c, .5f, .5f, w.width - 1, w.height - 1, 14, 0x22ffffff, 1);
+    }
+
     private void rect(
             Canvas c, float x, float y, float w, float h, float r, int color, float stroke) {
         p.setColor(color);
@@ -838,6 +877,67 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
                         for (float x = -(now - startTime) * .032f % len; x < w.width; x += len)
                             text(c, headlines, x, 16, 14, WHITE, Typeface.DEFAULT);
                     c.restore();
+                }
+                break;
+            case "forecast":
+                panelBack(c, w);
+                if (dayIcons.length == 0) {
+                    p.setTextAlign(Paint.Align.CENTER);
+                    text(c, "Прогноз загрузится с погодой", w.width / 2, w.height / 2 + 5, 12, MUTED, Typeface.DEFAULT);
+                    p.setTextAlign(Paint.Align.LEFT);
+                    break;
+                }
+                java.util.Calendar day = java.util.Calendar.getInstance();
+                float col = w.width / 3f;
+                p.setTextAlign(Paint.Align.CENTER);
+                for (int d = 0; d < dayIcons.length; d++) {
+                    String name = d == 0 ? "Сегодня" : d == 1 ? "Завтра"
+                            : new SimpleDateFormat("EE, d", new Locale("ru")).format(day.getTime());
+                    float cx = col * d + col / 2;
+                    text(c, name, cx, 17, 12, MUTED, Typeface.DEFAULT);
+                    icon(c, dayIcons[d], cx - 12, 23, 24, true);
+                    p.setAlpha(255);
+                    p.setColorFilter(null);
+                    text(c, dayRange[d], cx, 68, 13, WHITE, MEDIUM);
+                    day.add(java.util.Calendar.DAY_OF_MONTH, 1);
+                }
+                p.setTextAlign(Paint.Align.LEFT);
+                break;
+            case "countdown":
+                panelBack(c, w);
+                p.setTextAlign(Paint.Align.CENTER);
+                if (countdown == null) {
+                    text(c, "Добавьте событие с телефона", w.width / 2, w.height / 2 + 5, 12, MUTED, Typeface.DEFAULT);
+                } else {
+                    p.setTextSize(13);
+                    String title = android.text.TextUtils.ellipsize(countdown[0], p, w.width - 16, android.text.TextUtils.TruncateAt.END).toString();
+                    text(c, title, w.width / 2, 22, 13, MUTED, Typeface.DEFAULT);
+                    text(c, countdown[1], w.width / 2, 49, 21, gallery.scene().accent, MEDIUM);
+                }
+                p.setTextAlign(Paint.Align.LEFT);
+                break;
+            case "notes":
+                panelBack(c, w);
+                text(c, "Заметки", 12, 20, 12, gallery.scene().accent, MEDIUM);
+                if (board.isEmpty()) {
+                    text(c, "Пока пусто — добавьте с телефона", 12, 44, 12, MUTED, Typeface.DEFAULT);
+                    break;
+                }
+                float y = 42;
+                for (String[] note : board) {
+                    if (y > w.height - 6) break;
+                    float x = 12;
+                    if (!note[0].isEmpty()) {
+                        int color = note[2].isEmpty() ? MUTED : gallery.scene().accent;
+                        text(c, note[0], x, y, 12, color, MEDIUM);
+                        p.setTextSize(12);
+                        x += p.measureText(note[0]) + 8;
+                    }
+                    p.setTextSize(14);
+                    p.setTypeface(Typeface.DEFAULT);
+                    String line = android.text.TextUtils.ellipsize(note[1], p, w.width - x - 10, android.text.TextUtils.TruncateAt.END).toString();
+                    text(c, line, x, y, 14, WHITE, Typeface.DEFAULT);
+                    y += 22;
                 }
                 break;
             case "playing":

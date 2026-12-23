@@ -197,7 +197,7 @@ public final class HomeActivity extends Activity {
         nextFetch = SystemClock.elapsedRealtime() + 15 * 60 * 1000;
         screen.newsEnabled(enabled("news"));
         feeds.refresh(
-                !screen.parts.get("network").hidden,
+                !screen.parts.get("network").hidden || screen.widgetOn("forecast"),
                 enabled("news") && !screen.parts.get("news").hidden);
     }
 
@@ -646,10 +646,34 @@ public final class HomeActivity extends Activity {
                     close();
                     message("Стандартное расположение восстановлено");
                 });
+        widgetItem("forecast", "Прогноз на 3 дня");
+        widgetItem("countdown", "Обратный отсчёт до события");
+        widgetItem("notes", "Заметки семьи");
         appearanceItem("brand", "Логотип", true);
         appearanceItem("date", "Дата", true);
         appearanceItem("title", "Заголовок «Избранное»", false);
         appearanceItem("hint", "Подсказка для OK", false);
+    }
+
+    /** Виджеты со своим местом и размером: двигаются в «Редакторе экрана», данные — с телефона. */
+    private void widgetItem(String id, String label) {
+        boolean on = screen.widgetOn(id);
+        panel.add(
+                label + (on ? "  ·  вкл" : "  ·  выкл"),
+                () -> {
+                    int index = panel.index;
+                    boolean now = screen.toggleWidget(id);
+                    if (now && !id.equals("forecast") && !enabled("remote"))
+                        message("Заметки и события добавляются с телефона: включите «Пульт на телефоне»");
+                    else if (now) message("Место и размер — в «Редакторе экрана»");
+                    if (now && id.equals("forecast")) refresh();
+                    viewOptions();
+                    panel.move(index);
+                });
+    }
+
+    void plannerChanged() {
+        screen.planner();
     }
 
     private void appearanceItem(String id, String label, boolean initial) {

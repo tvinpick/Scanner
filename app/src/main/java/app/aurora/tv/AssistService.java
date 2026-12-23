@@ -145,7 +145,7 @@ public final class AssistService extends Service {
                         while ((n = input.read(bytes)) != -1) out.write(bytes, 0, n);
                         if (ticket != generation) return;
                         try (Remote server =
-                                new Remote(address, 8424, out.toByteArray(), this::dispatch)) {
+                                new Remote(address, 8424, out.toByteArray(), this::dispatch, planner)) {
                             active = server;
                             if (ticket != generation) return;
                             status = server.connection();
@@ -180,6 +180,29 @@ public final class AssistService extends Service {
                 });
         return true;
     }
+
+    private final Remote.Store planner =
+            new Remote.Store() {
+                @Override
+                public String load() {
+                    return Planner.toJson(
+                            Planner.notes(catalog.prefs.getString("notes", "[]")),
+                            Planner.events(catalog.prefs.getString("events", Planner.DEFAULT_EVENTS)));
+                }
+
+                @Override
+                public boolean save(String body) {
+                    String[] clean = Planner.accept(body);
+                    if (clean == null) return false;
+                    catalog.prefs.edit().putString("notes", clean[0]).putString("events", clean[1]).commit();
+                    ui.post(
+                            () -> {
+                                HomeActivity home = foreground;
+                                if (home != null) home.plannerChanged();
+                            });
+                    return true;
+                }
+            };
 
     private void launch(String id) {
         if (foreground == null && !Settings.canDrawOverlays(this)) return;

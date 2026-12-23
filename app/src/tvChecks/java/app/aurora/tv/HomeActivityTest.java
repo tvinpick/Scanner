@@ -377,7 +377,7 @@ public class HomeActivityTest {
     @Test
     public void screenAndRemote() throws Exception {
         assertEquals(Catalog.YOUTUBE, screen.selected);
-        assertEquals(6, screen.parts.size());
+        assertEquals(9, screen.parts.size());
         screen.parts.get("network").hidden = false;
         screen.parts.get("network").apply(false, 2, 2);
         screen.temperature = "3°";
@@ -832,6 +832,42 @@ public class HomeActivityTest {
         press(23);
         assertEquals(35, prefs().getInt("theme", -1));
         capture("FrameGraphiteHome");
+    }
+
+    @Test
+    public void plannerWidgetsShowNotesCountdownAndForecast() throws Exception {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        now.set(2026, java.util.Calendar.DECEMBER, 23, 10, 0, 0);
+        String[] ny = Planner.countdown(Planner.events(Planner.DEFAULT_EVENTS), now);
+        assertEquals("Новый год", ny[0]);
+        assertEquals("через 8 дн 14 ч", ny[1]);
+        now.set(2027, java.util.Calendar.JANUARY, 1, 15, 0, 0);
+        assertEquals("Сегодня!", Planner.countdown(Planner.events(Planner.DEFAULT_EVENTS), now)[1]);
+        assertNull(Planner.accept("{bad"));
+        String[] clean = Planner.accept("{\"notes\":[{\"text\":\"  Купить молоко \",\"at\":0},{\"text\":\"\"}],"
+                + "\"events\":[{\"name\":\"ДР Николь\",\"date\":\"05-14\"},{\"name\":\"x\",\"date\":\"bad\"}]}");
+        assertEquals(1, Planner.notes(clean[0]).size());
+        assertEquals("Купить молоко", Planner.notes(clean[0]).get(0).text);
+        assertEquals(1, Planner.events(clean[1]).size());
+
+        assertFalse(screen.widgetOn("forecast"));
+        assertFalse(screen.widgetOn("notes"));
+        long soon = System.currentTimeMillis() + 3600_000L;
+        prefs().edit()
+                .putString("notes", "[{\"text\":\"Тренировка\",\"at\":" + soon + "},{\"text\":\"Купить молоко и хлеб\",\"at\":0}]")
+                .putString("events", "[{\"name\":\"Новый год\",\"date\":\"01-01\"}]")
+                .commit();
+        screen.planner();
+        screen.dayIcons = new int[] {R.drawable.sun, R.drawable.snow, R.drawable.rain};
+        screen.dayRange = new String[] {"3° / -2°", "1° / -4°", "5° / 0°"};
+        assertTrue(screen.toggleWidget("forecast"));
+        assertTrue(screen.toggleWidget("notes"));
+        assertTrue(screen.toggleWidget("countdown"));
+        capture("PlannerWidgets");
+        controller.pause().resume();
+        Dashboard again = ReflectionHelpers.getField(activity, "screen");
+        assertTrue(again.widgetOn("notes"));
+        assertTrue(again.parts.get("countdown").available());
     }
 
     @Test
