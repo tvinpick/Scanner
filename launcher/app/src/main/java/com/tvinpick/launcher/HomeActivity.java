@@ -13,6 +13,7 @@ import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Shader;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
@@ -51,6 +52,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.RenderEffect;
+import android.os.Build;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.content.pm.ApplicationInfo;
@@ -157,6 +162,16 @@ public class HomeActivity extends Activity {
     private Premium.Glass panelGlass, dockGlass;
     private int heroFor = -1;
     private boolean dockHidden;
+    // темы, живой фон, арт-режим
+    private Themes.Def themeDef;
+    private Themes.Fx themeFx;
+    private ValueAnimator bgAnim;
+    private boolean bgMoves; // фон уже сам двигается (Волна, Шёлк) — арт-режим его не трогает
+    private LinearLayout artBox;
+    private TextView artTime, artDate, artWeather;
+    private boolean artOn;
+    static final String[] SCROLLS = {"spring", "cover", "wheel", "deck", "dock", "orbit", "cinema", "tilt", "flip"};
+    static final String[] SCROLL_NAMES = {"Пружина", "Cover Flow", "Барабан", "Колода", "Лупа", "Орбита", "Кино", "Наклон", "Перелистывание"};
     // функции (все выключены по умолчанию, включаются в «Вид → Функции»)
     static final int REQ_AUDIO = 2;
     private PhoneRemote remote;
@@ -235,7 +250,7 @@ public class HomeActivity extends Activity {
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
         sizeK = prefs.getFloat("size", 1f);
-        Views.theme(prefs.getString("theme", "neon"));
+        themeDef = Themes.apply(prefs.getString("theme", "neon"));
         sfx = new Sfx(this);
         sfx.enabled = prefs.getBoolean("sound", true);
         buildUi();
@@ -367,6 +382,9 @@ public class HomeActivity extends Activity {
         space.setVisibility(View.GONE);
         root.addView(space, new FrameLayout.LayoutParams(-1, -1));
 
+        themeFx = new Themes.Fx(this);
+        root.addView(themeFx, new FrameLayout.LayoutParams(-1, -1));
+
         gridView = new ImageView(this);
         gridView.setImageResource(R.drawable.grid);
         gridView.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -403,6 +421,34 @@ public class HomeActivity extends Activity {
         uiBox.setPadding(px(48), px(27), px(48), px(27));
         root.addView(uiBox, new FrameLayout.LayoutParams(-1, -1));
 
+        artBox = new LinearLayout(this);
+        artBox.setOrientation(LinearLayout.VERTICAL);
+        artTime = text(100, 0xFFEEF4FA);
+        artTime.setTypeface(clockFace());
+        artTime.setIncludeFontPadding(false);
+        artTime.setShadowLayer(px(22), 0, 0, Views.a(0x59, Views.CYAN));
+        LinearLayout artRow = new LinearLayout(this);
+        artRow.setOrientation(LinearLayout.HORIZONTAL);
+        artRow.setGravity(Gravity.CENTER_VERTICAL);
+        artRow.setPadding(0, px(14), 0, 0);
+        artDate = text(17, 0xD9EEF4FA);
+        View bar = new View(this);
+        bar.setBackgroundColor(0x80EEF4FA);
+        LinearLayout.LayoutParams bpl = new LinearLayout.LayoutParams(px(1), px(18));
+        bpl.setMargins(px(16), 0, px(16), 0);
+        artWeather = text(17, 0xD9EEF4FA);
+        artWeather.setCompoundDrawablePadding(px(6));
+        artRow.addView(artDate);
+        artRow.addView(bar, bpl);
+        artRow.addView(artWeather);
+        artBox.addView(artTime);
+        artBox.addView(artRow);
+        FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+        al.leftMargin = px(96);
+        al.bottomMargin = px(84);
+        artBox.setVisibility(View.GONE);
+        root.addView(artBox, al);
+
         // часы
         clockBox = new LinearLayout(this);
         clockBox.setOrientation(LinearLayout.HORIZONTAL);
@@ -421,7 +467,7 @@ public class HomeActivity extends Activity {
         col.addView(dateView);
         if (premium()) {
             timeView.setTextSize(70);
-            timeView.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
+            timeView.setTypeface(clockFace());
             timeView.setLetterSpacing(-0.01f);
             timeView.setShadowLayer(0, 0, 0, 0);
             dateView.setTextSize(11);
@@ -830,6 +876,14 @@ public class HomeActivity extends Activity {
 
     /** Выбранная плитка крупно у левого края, остальные в ряд справа; нижние края на одной линии — «полу». */
     private void layoutTilesPremium(boolean animate) {
+        String st = scrollStyle();
+        if (!"spring".equals(st)) { layoutStyle(st, animate); return; }
+        for (View t : tiles) {
+            t.setPivotX(t.getWidth() / 2f);
+            t.setPivotY(t.getHeight() / 2f);
+            t.setRotationX(0);
+            if (Build.VERSION.SDK_INT >= 31) t.setRenderEffect(null);
+        }
         float boxW = px(208) + 2 * px(3), boxH = px(117) + 2 * px(3), gap = px(22);
         float selS = 1.25f * sizeK, othS = 0.8f * sizeK;
         float selW = boxW * selS, othW = boxW * othS;
@@ -1240,6 +1294,7 @@ public class HomeActivity extends Activity {
             case "quick": buildQuickPanel(); break;
             case "music": buildMusicPanel(); break;
             case "logo": buildLogoPanel(); break;
+            case "themes": buildThemesPanel(); break;
         }
         panelI = Math.max(0, Math.min(keepIndex, items.size() - 1));
         markPanel();
@@ -1356,6 +1411,8 @@ public class HomeActivity extends Activity {
         switch (k) {
             case "aurora": case "meteors": case "black": case "stars": case "synth": case "nebula": case "hole": case "file":
                 return k;
+            case "theme":
+                return themeDef != null ? k : "aurora";
             default:
                 return "aurora";
         }
@@ -1379,6 +1436,8 @@ public class HomeActivity extends Activity {
         panelSub.setText("Настройки главного экрана");
         item("Функции", "новости, музыка, пульт…", () -> openPanel("feat"));
         group("// Оформление");
+        item("Тема", themeName(), () -> openPanel("themes"));
+        if (themeDef != null) toggle("Живой фон темы", "themeFx", this::applyBackground);
         item("Стиль экрана", premium() ? "Премиум" : "Классика", () -> {
             prefs.edit().putString("style", premium() ? "classic" : "premium").apply();
             recreate();
@@ -1390,11 +1449,21 @@ public class HomeActivity extends Activity {
                 for (View v : refls) v.setVisibility(opt("reflect") ? View.VISIBLE : View.GONE);
             });
             toggle("Меню прячется само", "dockHide", this::refreshFocus);
+            int sc = scrollIndex();
+            item("Прокрутка плиток", SCROLL_NAMES[sc], () -> {
+                prefs.edit().putString("scroll", SCROLLS[(sc + 1) % SCROLLS.length]).apply();
+                layoutTiles(true);
+                rebuildPanel(panelI);
+            });
         }
         group("// Эффекты");
         toggle("Гиперпрыжок при запуске", "warp", null);
         toggle("Звёзды следуют за пультом", "steer", null);
         toggle("Звуки интерфейса", "sound", () -> sfx.enabled = prefs.getBoolean("sound", true));
+        item("Вид заставки", prefs.getBoolean("saverArt", true) ? "Арт-режим" : "Часы по центру", () -> {
+            prefs.edit().putBoolean("saverArt", !prefs.getBoolean("saverArt", true)).apply();
+            rebuildPanel(panelI);
+        });
         int si = saverIndex();
         item("Заставка без нажатий", SAVER_NAMES[si], () -> {
             prefs.edit().putInt("saver", (saverIndex() + 1) % SAVER_MS.length).apply();
@@ -1471,6 +1540,15 @@ public class HomeActivity extends Activity {
 
     private void stopLive() {
         space.setRunning(false);
+        themeFx.setRunning(false);
+        if (bgAnim != null) { bgAnim.cancel(); bgAnim = null; }
+        bgMoves = false;
+        bgImage.setColorFilter(null);
+        bgImage.animate().cancel();
+        bgImage.setScaleX(1f);
+        bgImage.setScaleY(1f);
+        bgImage.setTranslationX(0);
+        bgImage.setTranslationY(0);
         if (player != null) {
             try { player.release(); } catch (Exception ignored) {}
             player = null;
@@ -1488,7 +1566,16 @@ public class HomeActivity extends Activity {
         boolean grid = prefs.getBoolean("grid", true);
         gridView.setVisibility(View.GONE);
         space.setMode("none");
+        themeFx.setFx(null);
         switch (kind) {
+            case "theme":
+                bgImage.setImageResource(themeDef.bg);
+                if (opt("themeFx")) {
+                    themeFx.setFx(themeDef.fx);
+                    themeFx.setRunning(started);
+                    startBgAnim(themeDef.fx);
+                }
+                break;
             case "black":
                 bgImage.setImageDrawable(new ColorDrawable(0xFF02030A));
                 break;
@@ -1696,6 +1783,11 @@ public class HomeActivity extends Activity {
         Locale ru = new Locale("ru");
         timeView.setText(new SimpleDateFormat("HH:mm", ru).format(now));
         dateView.setText(new SimpleDateFormat(premium() ? "EEEE  ·  d MMMM" : "EEEE, d MMMM", ru).format(now));
+        if (artTime != null) {
+            artTime.setText(timeView.getText());
+            String dd = new SimpleDateFormat("EEEE, d MMMM", ru).format(now);
+            artDate.setText(dd.isEmpty() ? dd : Character.toUpperCase(dd.charAt(0)) + dd.substring(1));
+        }
     }
 
     // ---------- функции ----------
@@ -1811,11 +1903,7 @@ public class HomeActivity extends Activity {
             rebuildPanel(panelI);
             if (on) toast("В меню снизу появилась кнопка «Музыка»");
         });
-        int ti = themeIndex();
-        item("Тема оформления", Views.THEME_NAMES[ti], () -> {
-            prefs.edit().putString("theme", Views.THEMES[(ti + 1) % Views.THEMES.length]).apply();
-            recreate(); // экран перестраивается в новых цветах
-        });
+        item("Тема оформления", themeName(), () -> openPanel("themes"));
         item("Анимированное включение", onOff("intro"), () -> { setFeat("intro", !feat("intro")); rebuildPanel(panelI); });
         if (feat("intro")) {
             item("Логотип", new File(getFilesDir(), "logo.png").exists() ? "своя картинка" : "кольцо света", () -> openPanel("logo"));
@@ -2365,9 +2453,210 @@ public class HomeActivity extends Activity {
         if (ms > 0 && started) ui.postDelayed(saverRun, ms);
     }
 
+    // ---------- темы ----------
+
+    private Typeface clockFace() {
+        return themeDef != null && themeDef.condensed
+                ? Typeface.create("sans-serif-condensed", Typeface.BOLD)
+                : Typeface.create("sans-serif-thin", Typeface.NORMAL);
+    }
+
+    /** Медленное движение самой картинки: плывёт, дышит или пульсирует светом. */
+    private void startBgAnim(String fx) {
+        if (fx == null) return;
+        if ("drift".equals(fx) || "breathe".equals(fx)) {
+            boolean drift = "drift".equals(fx);
+            bgMoves = true;
+            bgAnim = ValueAnimator.ofFloat(0f, 1f);
+            bgAnim.setDuration(drift ? 22_000 : 26_000);
+            bgAnim.setRepeatMode(ValueAnimator.REVERSE);
+            bgAnim.setRepeatCount(ValueAnimator.INFINITE);
+            bgAnim.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            bgAnim.addUpdateListener(a -> {
+                float k = (float) a.getAnimatedValue(), w = bgImage.getWidth(), h = bgImage.getHeight();
+                float sc = drift ? 1.05f + 0.04f * k : 1f + 0.07f * k;
+                bgImage.setScaleX(sc);
+                bgImage.setScaleY(sc);
+                bgImage.setTranslationX(-(drift ? 0.03f : 0.015f) * w * k);
+                bgImage.setTranslationY((drift ? 0.015f : -0.01f) * h * k);
+            });
+            bgAnim.start();
+        } else if ("embers".equals(fx) || "pulsedust".equals(fx)) {
+            boolean magma = "embers".equals(fx);
+            float lo = magma ? 0.8f : 0.9f, hi = magma ? 1.25f : 1.18f;
+            ColorMatrix cm = new ColorMatrix();
+            bgAnim = ValueAnimator.ofFloat(lo, hi);
+            bgAnim.setDuration(magma ? 5000 : 4000);
+            bgAnim.setRepeatMode(ValueAnimator.REVERSE);
+            bgAnim.setRepeatCount(ValueAnimator.INFINITE);
+            bgAnim.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            bgAnim.addUpdateListener(a -> {
+                float b = (float) a.getAnimatedValue();
+                cm.setScale(b, b, b, 1f);
+                bgImage.setColorFilter(new ColorMatrixColorFilter(cm));
+            });
+            bgAnim.start();
+        }
+    }
+
+    private String themeName() {
+        return themeDef != null ? themeDef.name : "Космос";
+    }
+
+    private void buildThemesPanel() {
+        panelTitle.setText("Темы");
+        panelSub.setText("Фон, цвета и шрифт часов. Живое движение фона — в «Вид → Оформление»");
+        String cur = prefs.getString("theme", "neon");
+        for (Themes.Def d : Themes.ALL) {
+            item(d.name, d.id.equals(cur) && "theme".equals(prefs.getString("bg", "")) ? "✓" : "", () -> {
+                prefs.edit().putString("theme", d.id).putString("bg", "theme").apply();
+                recreate(); // экран перестраивается в цветах темы
+            });
+        }
+        group("// Прежний вид");
+        item("Космос", themeDef == null ? "✓" : "фоны из меню «Фон»", () -> {
+            prefs.edit().putString("theme", "neon").putString("bg", "aurora").apply();
+            recreate();
+        });
+    }
+
+    // ---------- арт-режим: остаются фон, крупные часы и погода ----------
+
+    private void enterArt() {
+        saver = true;
+        artOn = true;
+        updateClock();
+        for (View v : new View[]{stage, dockWrap, focusName, heroBox, statusBox, clockBox, newsBox, nowBox})
+            v.animate().alpha(0f).setDuration(1000).start();
+        ambient.animate().alpha(0f).setDuration(1000).start();
+        artBox.setVisibility(View.VISIBLE);
+        artBox.setAlpha(0f);
+        artBox.setTranslationY(px(16));
+        artBox.animate().alpha(1f).translationY(0).setStartDelay(300).setDuration(1200)
+                .setInterpolator(new DecelerateInterpolator(2f)).start();
+        if (!bgMoves) { // медленное «дыхание» фона
+            bgImage.animate().scaleX(1.07f).scaleY(1.07f).translationX(-0.015f * bgImage.getWidth())
+                    .translationY(-0.01f * bgImage.getHeight()).setDuration(40_000)
+                    .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+        }
+    }
+
+    private void exitArt(boolean animate) {
+        artOn = false;
+        long d = animate ? 450 : 0;
+        artBox.animate().cancel();
+        if (d == 0) artBox.setVisibility(View.GONE);
+        else artBox.animate().alpha(0f).setStartDelay(0).setDuration(d).withEndAction(() -> { if (!artOn) artBox.setVisibility(View.GONE); }).start();
+        ambient.animate().alpha(1f).setDuration(Math.max(1, d)).start();
+        for (View v : new View[]{newsBox, nowBox}) {
+            v.animate().cancel();
+            if (d == 0) v.setAlpha(lay.alphaOf(v)); else v.animate().alpha(lay.alphaOf(v)).setDuration(d).start();
+        }
+        if (!bgMoves) {
+            bgImage.animate().cancel();
+            bgImage.animate().scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(Math.max(1, d * 2)).start();
+        }
+    }
+
+    // ---------- стили прокрутки ----------
+
+    private String scrollStyle() {
+        String s = prefs.getString("scroll", "spring");
+        for (String x : SCROLLS) if (x.equals(s)) return s;
+        return "spring";
+    }
+
+    private int scrollIndex() {
+        String s = scrollStyle();
+        for (int i = 0; i < SCROLLS.length; i++) if (SCROLLS[i].equals(s)) return i;
+        return 0;
+    }
+
+    /**
+     * Плитки в координатах экрана 960×540 (как в превью): x — центр плитки, y — сдвиг вниз,
+     * ry/rx — поворот, s — масштаб, op — прозрачность, zi — кто сверху, blur — размытие.
+     */
+    private void layoutStyle(String st, boolean animate) {
+        float base = 0.93f * sizeK; // плитка 214 dp против 200 в превью
+        for (int i = 0; i < tiles.size(); i++) {
+            View t = tiles.get(i);
+            int d = i - cur, a = Math.abs(d), sg = Integer.signum(d);
+            boolean sel = d == 0;
+            float x, y = 0, ry = 0, rx = 0, s = 1, op = 1, zi = 20 - a, blur = 0;
+            switch (st) {
+                case "cover":
+                    x = 480 + d * 105 + sg * 115; ry = -sg * 58; op = a > 4 ? 0 : 1;
+                    zi = sel ? 30 : 20 - a;
+                    break;
+                case "wheel": {
+                    double th = Math.toRadians(d * 26);
+                    x = 480 + (float) (620 * Math.sin(th)); ry = d * 26; s = 1 - (float) (1 - Math.cos(th)) * 0.9f;
+                    op = a > 3 ? 0 : 1 - a * 0.12f;
+                    break;
+                }
+                case "deck":
+                    if (d < 0) { x = 120; y = -10; ry = -25; s = 0.9f; op = 0; }
+                    else { x = 300 + d * 44; y = -d * 16; s = 1.15f - d * 0.05f; op = d > 4 ? 0 : 1 - d * 0.16f; blur = d * 0.6f; }
+                    break;
+                case "dock": {
+                    float acc = 0;
+                    if (d > 0) for (int j = cur; j < i; j++) acc += (mag(j) + mag(j + 1)) / 2 * 120;
+                    else for (int j = i; j < cur; j++) acc -= (mag(j) + mag(j + 1)) / 2 * 120;
+                    x = 480 + acc; s = 0.52f * mag(i); y = -(mag(i) - 1) * 34; op = Math.abs(acc) > 520 ? 0 : 1;
+                    break;
+                }
+                case "orbit": {
+                    double an = d * 0.78; float c = (float) Math.cos(an);
+                    x = 480 + (float) (460 * Math.sin(an)); y = 50 - 70 * c + 10; s = 0.5f + 0.6f * (c + 1) / 2;
+                    op = c < 0 ? 0 : 0.25f + 0.75f * c; zi = Math.round(c * 20) + 20; blur = sel ? 0 : (1 - c) * 3;
+                    break;
+                }
+                case "cinema":
+                    x = 480; y = sel ? 30 : 0; s = sel ? 1.55f : (d < 0 ? 2.1f : 1f); op = sel ? 1 : 0; blur = sel ? 0 : 10;
+                    break;
+                case "tilt":
+                    x = 150 + d * 230; y = sel ? -18 : 0; ry = sel ? 0 : -d * 14; rx = sel ? 6 : 0; s = sel ? 1.12f : 0.92f;
+                    op = d < 0 || d > 3 ? 0 : 1;
+                    break;
+                case "flip":
+                    if (d < 0) { x = 60 + d * 20; ry = -105; op = 0; zi = 30; }
+                    else { x = 150 + d * 230 + (d > 0 ? 40 : 0); s = sel ? 1.15f : 0.9f; op = d > 3 ? 0 : 1; }
+                    break;
+                default:
+                    x = 480;
+            }
+            float tx = (x - 480) * dp, ty = y * dp, sc = s * base;
+            t.setPivotX("flip".equals(st) ? 0 : t.getWidth() / 2f);
+            t.setPivotY(t.getHeight() / 2f);
+            t.setTranslationZ(zi);
+            if (Build.VERSION.SDK_INT >= 31) {
+                t.setRenderEffect(blur > 0.3f ? RenderEffect.createBlurEffect(blur * dp, blur * dp, Shader.TileMode.DECAL) : null);
+            }
+            if (animate) {
+                t.animate().translationX(tx).translationY(ty).rotationY(ry).rotationX(rx).scaleX(sc).scaleY(sc).alpha(op)
+                        .setDuration(560).setInterpolator(new OvershootInterpolator("cinema".equals(st) || "deck".equals(st) ? 0.6f : 1.0f)).start();
+            } else {
+                t.setTranslationX(tx);
+                t.setTranslationY(ty);
+                t.setRotationY(ry);
+                t.setRotationX(rx);
+                t.setScaleX(sc);
+                t.setScaleY(sc);
+                t.setAlpha(op);
+            }
+        }
+    }
+
+    /** Увеличение «лупы»: выбранная плитка и соседи плавно крупнее. */
+    private float mag(int j) {
+        float dd = j - cur;
+        return 1f + 0.55f * (float) Math.exp(-dd * dd / 1.4f);
+    }
+
     /** Плитки и меню растворяются, часы выезжают в центр. Фон продолжает жить. */
     private void enterSaver() {
         if (saver || editing || panelKind != null || !started) return;
+        if (prefs.getBoolean("saverArt", true)) { enterArt(); return; }
         saver = true;
         for (View v : new View[]{stage, dockWrap, focusName, heroBox, statusBox}) v.animate().alpha(0f).setDuration(800).start();
         clockBox.animate().alpha(1f).setDuration(800).start(); // в заставке часы видны, даже если скрыты на экране
@@ -2377,6 +2666,7 @@ public class HomeActivity extends Activity {
     }
 
     private void exitSaver(boolean animate) {
+        if (artOn) exitArt(animate);
         boolean was = saver;
         saver = false;
         long d = animate ? 400 : 0;
@@ -2449,6 +2739,16 @@ public class HomeActivity extends Activity {
         weatherPill.setCompoundDrawables(d, null, null, null);
         int t = Math.round(temp);
         weatherPill.setText("Bayreuth " + (t > 0 ? "+" : "") + t + "°");
+        if (artWeather != null) {
+            Drawable ad = getDrawable(icon);
+            if (ad != null) {
+                ad = ad.mutate();
+                ad.setBounds(0, 0, px(18), px(18));
+                ad.setTintList(ColorStateList.valueOf(0xD9EEF4FA));
+            }
+            artWeather.setCompoundDrawables(ad, null, null, null);
+            artWeather.setText((t > 0 ? "+" : "") + t + "°");
+        }
         weatherPill.setVisibility(View.VISIBLE);
     }
 
