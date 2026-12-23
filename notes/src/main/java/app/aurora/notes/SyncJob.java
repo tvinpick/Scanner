@@ -7,7 +7,13 @@ import android.app.job.JobService;
 public final class SyncJob extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
-        new Thread(() -> jobFinished(params, !Sync.run(getApplicationContext()))).start();
+        new Thread(
+                        () -> {
+                            boolean done = Sync.run(getApplicationContext());
+                            jobFinished(params, false);
+                            if (!done) Sync.schedule(getApplicationContext(), true);
+                        })
+                .start();
         return true;
     }
 

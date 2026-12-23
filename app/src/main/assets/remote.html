@@ -58,13 +58,15 @@ function draw(){
  const n=document.querySelector('#notes'),e=document.querySelector('#events')
  n.innerHTML=plan.notes.map((x,i)=>'<div class="item"><span>'+esc(x.text)+(x.at?' <small>'+new Date(x.at).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="item"><small>Пока пусто</small></div>'
  e.innerHTML=plan.events.map((x,i)=>'<div class="item"><span>'+esc(x.name)+' <small>'+(x.date.length==5?x.date.split('-').reverse().join('.')+' · каждый год':x.date.split('-').reverse().join('.'))+'</small></span><button data-e="'+i+'">✕</button></div>').join('')||'<div class="item"><small>Пока пусто</small></div>'
- n.querySelectorAll('button').forEach(b=>b.onclick=()=>{plan.notes.splice(+b.dataset.n,1);save()})
- e.querySelectorAll('button').forEach(b=>b.onclick=()=>{plan.events.splice(+b.dataset.e,1);save()})}
+ n.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=plan.notes[+b.dataset.n].id;change(()=>plan.notes=plan.notes.filter(x=>x.id!==id))})
+ e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=plan.events[+b.dataset.e].id;change(()=>plan.events=plan.events.filter(x=>x.id!==id))})}
 async function load(){const r=await call('/planner/get');if(r){plan=await r.json();draw();statusLine.textContent='Заметки загружены'}}
+// телефонное приложение могло поменять список, пока страница была открыта
+async function change(edit){plan=null;await load();if(plan){edit();await save()}}
 async function save(){const r=await call('/planner/set',JSON.stringify(plan));if(r){statusLine.textContent='Сохранено на телевизоре';draw()}}
 pin.addEventListener('input',()=>{if(/^\d{8}$/.test(pin.value))load()})
-document.querySelector('#na').onclick=async()=>{const t=document.querySelector('#nt').value.trim();if(!t)return;if(!plan)await load();if(!plan)return
- const w=document.querySelector('#nw').value;plan.notes.push({text:t,at:w?new Date(w).getTime():0});document.querySelector('#nt').value='';document.querySelector('#nw').value='';save()}
-document.querySelector('#ea').onclick=async()=>{const t=document.querySelector('#en').value.trim(),d=document.querySelector('#ed').value;if(!t||!d)return;if(!plan)await load();if(!plan)return
- plan.events.push({name:t,date:document.querySelector('#ey').checked?d.slice(5):d});document.querySelector('#en').value='';save()}
+document.querySelector('#na').onclick=async()=>{const t=document.querySelector('#nt').value.trim();if(!t)return
+ const w=document.querySelector('#nw').value;await change(()=>plan.notes.push({text:t,at:w?new Date(w).getTime():0}));if(!plan)return;document.querySelector('#nt').value='';document.querySelector('#nw').value=''}
+document.querySelector('#ea').onclick=async()=>{const t=document.querySelector('#en').value.trim(),d=document.querySelector('#ed').value;if(!t||!d)return
+ await change(()=>plan.events.push({name:t,date:document.querySelector('#ey').checked?d.slice(5):d}));if(plan)document.querySelector('#en').value=''}
 </script></html>

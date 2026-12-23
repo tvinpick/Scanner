@@ -269,6 +269,9 @@ final class LiveScene {
 
     static final float CLOCK_X = 790, CLOCK_Y = 230;
 
+    /** Движение выключено: кадр обновляется раз в минуту. */
+    boolean still;
+
     private void drawNewYear(Canvas c, float t, float dt) {
         p.setColor(0xd0f4f8ff);
         for (int i = 0; i < ax.length; i++) {
@@ -285,7 +288,7 @@ final class LiveScene {
         p.setStyle(Paint.Style.STROKE);
         hand(c, hour * 30, 52, 6.5f, 0xff2b2825, 12);
         hand(c, min * 6, 78, 4.5f, 0xff2b2825, 14);
-        hand(c, sec * 6, 84, 1.6f, 0xffa3121c, 20);
+        if (!still) hand(c, sec * 6, 84, 1.6f, 0xffa3121c, 20); // без движения секундная стрелка врёт
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xffa3121c);
         c.drawCircle(CLOCK_X, CLOCK_Y, 5, p);

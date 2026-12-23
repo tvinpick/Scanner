@@ -30,7 +30,9 @@ import java.util.concurrent.atomic.AtomicReference;
 final class Sync {
     static final String EMPTY = "{\"notes\":[],\"events\":[]}";
     private static final int JOB = 1;
-    private static final Object LOCK = new Object();
+    private static final Object LOCK = new Object(); // один обмен за раз
+    private static final Object STATE = new Object(); // короткие чтения и записи списка
+    private static final long RETRY = 15 * 60_000L;
 
     private Sync() {}
 
@@ -38,71 +40,148 @@ final class Sync {
         return c.getSharedPreferences("notes", Context.MODE_PRIVATE);
     }
 
-    /** Есть изменения — попросить систему запустить обмен, как только будет Wi-Fi. */
-    static void schedule(Context c) {
+    /** Есть изменения: обмен при первом же Wi-Fi, а если он чужой — повтор через 15 минут. */
+    static void schedule(Context c, boolean again) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (js == null) return;
-        JobInfo job =
+        JobInfo.Builder job =
                 new JobInfo.Builder(JOB, new ComponentName(c, SyncJob.class))
                         .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
-                        .setPersisted(true)
-                        .setBackoffCriteria(10 * 60_000L, JobInfo.BACKOFF_POLICY_LINEAR)
-                        .build();
-        js.schedule(job);
+                        .setPersisted(true);
+        // Встроенный повтор системы растягивает паузы до пяти часов, поэтому считаем их сами
+        if (again) job.setMinimumLatency(RETRY);
+        js.schedule(job.build());
     }
 
     static void status(Context c, String text) {
         prefs(c).edit().putString("status", text).apply();
     }
 
+    /** Правка списка на телефоне. Общий замок с обменом: запись не потеряется посреди отправки. */
+    interface Edit {
+        JSONObject apply(JSONObject plan) throws Exception;
+    }
+
+    static boolean edit(Context c, Edit edit) {
+        synchronized (STATE) {
+            SharedPreferences p = prefs(c);
+            try {
+                JSONObject next = edit.apply(new JSONObject(p.getString("local", EMPTY)));
+                return next != null && p.edit().putString("local", next.toString()).commit();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    /** Новый код значит, что Аврору переустановили: её пустой список не должен стереть телефонный. */
+    static void key(Context c, String key) {
+        synchronized (STATE) {
+            SharedPreferences p = prefs(c);
+            if (key.equals(p.getString("key", ""))) return;
+            p.edit().putString("key", key).putString("base", EMPTY).commit();
+        }
+    }
+
+    /** Адрес телевизора, который ответил на запрос, вместе с ответом: {адрес, ответ} или null. */
+    private static String[] reach(Context c, String key, String path) {
+        SharedPreferences p = prefs(c);
+        String host = p.getString("host", "");
+        String answer = host.isEmpty() ? null : post(host, key, path, "");
+        if (answer == null) {
+            String found = discover(c);
+            if (found != null) {
+                host = found;
+                answer = post(host, key, path, "");
+            }
+        }
+        if (answer == null) return null;
+        p.edit().putString("host", host).commit();
+        return new String[] {host, answer};
+    }
+
     /** Вызывать не из главного потока. true — всё совпадает с телевизором. */
     static boolean run(Context c) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(c);
-            String key = p.getString("key", "");
-            if (!key.matches("\\d{8}")) {
-                status(c, "Введите код с телевизора");
-                return true; // без кода повторять бесполезно
-            }
-            String host = p.getString("host", "");
-            String remote = host.isEmpty() ? null : get(host, key);
-            if (remote == null) {
-                String found = discover(c);
-                if (found != null && !found.equals(host)) {
-                    host = found;
-                    remote = get(host, key);
+            // Второй проход нужен, если заметку добавили, пока шёл первый
+            for (int pass = 0; pass < 3; pass++) {
+                String key, before, base;
+                synchronized (STATE) {
+                    key = p.getString("key", "");
                 }
-            }
-            if (remote == null) {
-                status(c, "Ждёт домашнего Wi-Fi с телевизором");
-                return false;
-            }
-            if (remote.equals("403")) {
-                status(c, "Телевизор не принял код — проверьте его");
-                return true;
-            }
-            try {
-                JSONObject base = new JSONObject(p.getString("base", EMPTY));
-                JSONObject local = new JSONObject(p.getString("local", EMPTY));
-                JSONObject merged = Merge.merge(base, local, new JSONObject(remote));
-                if (!post(host, key, "/planner/set", merged.toString()).equals("200")) {
-                    status(c, "Телевизор не сохранил изменения");
+                if (!key.matches("\\d{8}")) {
+                    status(c, "Введите код с телевизора");
+                    return true; // без кода повторять бесполезно
+                }
+                String[] tv = reach(c, key, "/planner/get");
+                if (tv == null) {
+                    status(c, "Ждёт домашнего Wi-Fi с телевизором");
                     return false;
                 }
-                // телевизор мог дописать номера записям — берём его итог как общий
-                String saved = get(host, key);
-                String result = saved == null || saved.equals("403") ? merged.toString() : saved;
-                p.edit()
-                        .putString("host", host)
-                        .putString("base", result)
-                        .putString("local", result)
-                        .putString("status", "Синхронизировано · " + new SimpleDateFormat("d MMM, HH:mm", new Locale("ru")).format(new Date()))
-                        .commit();
-                return true;
-            } catch (Exception e) {
-                status(c, "Ошибка обмена: " + e.getClass().getSimpleName());
-                return false;
+                if (tv[1].equals("403")) {
+                    status(c, "Телевизор не принял код — проверьте его");
+                    return true;
+                }
+                try {
+                    synchronized (STATE) {
+                        if (!key.equals(p.getString("key", ""))) continue;
+                        before = p.getString("local", EMPTY);
+                        base = p.getString("base", EMPTY);
+                    }
+                    JSONObject merged =
+                            Merge.merge(new JSONObject(base), new JSONObject(before), new JSONObject(tv[1]));
+                    if (!"200".equals(post(tv[0], key, "/planner/set", merged.toString()))) {
+                        status(c, "Телевизор не сохранил изменения");
+                        return false;
+                    }
+                    // телевизор убирает прошедшее и дописывает номера: берём его итог как общий
+                    String saved = get(tv[0], key);
+                    JSONObject result = saved == null || saved.equals("403") ? merged : new JSONObject(saved);
+                    synchronized (STATE) {
+                        if (!key.equals(p.getString("key", ""))) continue;
+                        String now = p.getString("local", EMPTY);
+                        boolean same = now.equals(before);
+                        JSONObject local =
+                                same ? result : Merge.merge(new JSONObject(before), new JSONObject(now), result);
+                        p.edit()
+                                .putString("base", result.toString())
+                                .putString("local", local.toString())
+                                .putString("status", "Синхронизировано · " + stamp())
+                                .commit();
+                        if (same) return true;
+                    }
+                } catch (Exception e) {
+                    status(c, "Ошибка обмена: " + e.getClass().getSimpleName());
+                    return false;
+                }
             }
+            return false;
+        }
+    }
+
+    private static String stamp() {
+        return new SimpleDateFormat("d MMM, HH:mm", new Locale("ru")).format(new Date());
+    }
+
+    /** Копия настроек Авроры на телефон или обратно. Возвращает текст для экрана. */
+    static String settings(Context c, boolean restore) {
+        synchronized (LOCK) {
+            SharedPreferences p = prefs(c);
+            String key = p.getString("key", "");
+            if (!key.matches("\\d{8}")) return "Сначала введите код с телевизора";
+            String copy = p.getString("settings", "");
+            if (restore && copy.isEmpty()) return "Копии ещё нет";
+            String[] tv = reach(c, key, "/settings/get");
+            if (tv == null) return "Телевизор не найден. Нужна домашняя сеть и свежая Аврора";
+            if (tv[1].equals("403")) return "Телевизор не принял код";
+            if (restore)
+                return "200".equals(post(tv[0], key, "/settings/set", copy))
+                        ? "Настройки возвращены на телевизор"
+                        : "Телевизор не принял копию";
+            if (!tv[1].startsWith("{\"")) return "Обновите Аврору на телевизоре";
+            p.edit().putString("settings", tv[1]).putString("settingsDate", stamp()).commit();
+            return "Копия сохранена на телефоне";
         }
     }
 

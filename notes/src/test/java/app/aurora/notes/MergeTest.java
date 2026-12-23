@@ -34,4 +34,13 @@ public class MergeTest {
         JSONObject remote = plan("[{\"id\":\"newyear\",\"text\":\"НГ\"}]");
         assertEquals("newyearx", ids(Merge.merge(empty, local, remote)));
     }
+
+    @Test
+    public void noteAddedDuringExchangeSurvives() throws Exception {
+        JSONObject before = plan("[{\"id\":\"a\",\"text\":\"A\"},{\"id\":\"b\",\"text\":\"B\"}]");
+        // пока шёл обмен, на телефоне удалили a и добавили c, а с ТВ пришла d
+        JSONObject now = plan("[{\"id\":\"b\",\"text\":\"B\"},{\"id\":\"c\",\"text\":\"C\"}]");
+        JSONObject result = plan("[{\"id\":\"a\",\"text\":\"A\"},{\"id\":\"b\",\"text\":\"B\"},{\"id\":\"d\",\"text\":\"D\"}]");
+        assertEquals("bdc", ids(Merge.merge(before, now, result)));
+    }
 }

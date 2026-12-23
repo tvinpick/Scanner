@@ -74,7 +74,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     private List<String[]> events = new java.util.ArrayList<>();
     private long focusTime, lastFrame, startTime;
     private boolean running, scheduled, snapshot;
-    private boolean arranging, art, keyPressed;
+    private boolean arranging, art, keyPressed, night;
     private final Shader artShade =
             new RadialGradient(170, 463, 440, 0xbc020509, 0x00020509, Shader.TileMode.CLAMP);
     private Shader glow;
@@ -162,6 +162,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         addView(fx, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         time();
         gallery = new ThemeGallery(this, prefs.getInt("theme", 0));
+        updateNight();
         updateFx();
     }
 
@@ -288,6 +289,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         date = Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
         elements.get("clock").invalidate();
         elements.get("date").invalidate();
+        updateNight();
         planner();
         invalidate();
     }
@@ -330,10 +332,41 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     private boolean liveMoving;
     private long liveLast;
 
+    static boolean isNight(int hour, int from, int to) {
+        return from < to ? hour >= from && hour < to : from > to && (hour >= from || hour < to);
+    }
+
+    /** Ночью экран темнее, а движение тем остановлено. Проверяется раз в минуту. */
+    void updateNight() {
+        if (gallery == null) return; // первый вызов идёт ещё из конструктора
+        boolean now =
+                prefs.getBoolean("night", false)
+                        && isNight(
+                                java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
+                                prefs.getInt("nightFrom", 22),
+                                prefs.getInt("nightTo", 7));
+        if (now == night) return;
+        night = now;
+        updateFx();
+        redraw();
+        animateFrame();
+    }
+
+    boolean night() {
+        return night;
+    }
+
+    private void nightShade(Canvas c) {
+        if (!night) return;
+        int bright = Math.max(20, Math.min(90, prefs.getInt("nightBright", 45)));
+        c.drawColor((255 * (100 - bright) / 100) << 24);
+    }
+
     /** Живое движение у тем Оболочки; у остальных тем слоя нет. */
     private void updateFx() {
         boolean custom = !gallery.previewing() && (video || photo != null); // своё фото или видео — без движения
-        boolean allowed = !custom && !prefs.getBoolean("themeFxOff", false);
+        boolean allowed =
+                !custom && !prefs.getBoolean("themeFxOff", false) && (!night || gallery.previewing());
         String kind = allowed ? ThemeGallery.fx(gallery.scene().id) : null;
         fx.setFx(kind);
         fx.setRunning(fxRunning);
@@ -341,6 +374,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         if (live == null || custom) liveScene = null;
         else if (liveScene == null || !liveScene.kind.equals(live)) liveScene = new LiveScene(live);
         liveMoving = liveScene != null && allowed;
+        if (liveScene != null) liveScene.still = !liveMoving;
         liveLast = 0;
     }
 
@@ -621,7 +655,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     }
 
     private boolean live() {
-        return prefs.getBoolean("live", false) && (!video || gallery.previewing());
+        return prefs.getBoolean("live", false) && (!video && !night || gallery.previewing());
     }
 
     private boolean ticker() {
@@ -1066,6 +1100,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
     protected void dispatchDraw(Canvas canvas) {
         if (art) {
             if (prefs.getBoolean("artInfo", true)) artClock(canvas);
+            nightShade(canvas);
             return;
         }
         super.dispatchDraw(canvas);
@@ -1086,7 +1121,7 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             else if (arranging) orderGuide(canvas);
             else gallery.controls(canvas);
             canvas.restore();
-        }
+        } else nightShade(canvas);
     }
 
     private long burstLast;

@@ -17,7 +17,8 @@ final class Planner {
     static final String DEFAULT_EVENTS = "[{\"id\":\"newyear\",\"name\":\"Новый год\",\"date\":\"01-01\"}]";
     private static final Pattern YEARLY = Pattern.compile("(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
     private static final Pattern ONCE = Pattern.compile("20\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
-    private static final int MAX = 20;
+    static final int MAX = 200;
+    private static final long FORGET = 24 * 3600_000L;
     private static final long KEEP_PAST = 6 * 3600_000L;
 
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,24}");
@@ -41,6 +42,11 @@ final class Planner {
             this.id = id(id);
             this.text = text;
             this.at = at;
+        }
+
+        /** Метка показанного напоминания: при переносе времени напомним снова. */
+        String mark() {
+            return id + "@" + at;
         }
     }
 
@@ -114,6 +120,9 @@ final class Planner {
     static String[] accept(String body) {
         try {
             JSONObject o = new JSONObject(body);
+            // Лишнее не обрезаем молча: пусть телефон узнает, что список слишком длинный
+            for (String key : new String[] {"notes", "events"})
+                if (o.optJSONArray(key) != null && o.getJSONArray(key).length() > MAX) return null;
             List<Note> n = notes(o.optJSONArray("notes") == null ? "[]" : o.getJSONArray("notes").toString());
             List<Event> e = events(o.optJSONArray("events") == null ? "[]" : o.getJSONArray("events").toString());
             JSONObject clean = new JSONObject(toJson(n, e));
@@ -121,6 +130,55 @@ final class Planner {
         } catch (JSONException | RuntimeException bad) {
             return null;
         }
+    }
+
+    /** Без заметок и разовых событий, которые прошли больше суток назад. */
+    static List<Note> fresh(List<Note> notes, long now) {
+        List<Note> out = new ArrayList<>();
+        for (Note note : notes) if (note.at == 0 || note.at > now - FORGET) out.add(note);
+        return out;
+    }
+
+    static List<Event> freshEvents(List<Event> events, long now) {
+        List<Event> out = new ArrayList<>();
+        Calendar today = Calendar.getInstance();
+        today.setTimeInMillis(now);
+        for (Event event : events)
+            if (event.date.length() == 5 || start(event, today) + 2 * FORGET > now) out.add(event);
+        return out;
+    }
+
+    private static final long LATE = 2 * 3600_000L;
+
+    /** О чём пора напомнить: время подошло, прошло не больше двух часов, ещё не показывали. */
+    static List<Note> due(List<Note> notes, long lead, long now, java.util.Set<String> shown) {
+        List<Note> out = new ArrayList<>();
+        for (Note note : notes)
+            if (note.at != 0 && note.at - lead <= now && now <= note.at + LATE && !shown.contains(note.mark()))
+                out.add(note);
+        Collections.sort(out, (a, b) -> Long.compare(a.at, b.at));
+        return out;
+    }
+
+    /** Когда проверить напоминания в следующий раз, 0 — незачем. */
+    static long nextDue(List<Note> notes, long lead, long now) {
+        long best = 0;
+        for (Note note : notes)
+            if (note.at - lead > now && (best == 0 || note.at - lead < best)) best = note.at - lead;
+        return best;
+    }
+
+    static String when(long time, long now) {
+        Calendar at = Calendar.getInstance(), today = Calendar.getInstance();
+        at.setTimeInMillis(time);
+        today.setTimeInMillis(now);
+        String hm = new SimpleDateFormat("HH:mm", Locale.ROOT).format(at.getTime());
+        if (at.get(Calendar.YEAR) == today.get(Calendar.YEAR)
+                && at.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) return hm;
+        today.add(Calendar.DAY_OF_YEAR, 1);
+        if (at.get(Calendar.YEAR) == today.get(Calendar.YEAR)
+                && at.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) return "завтра " + hm;
+        return new SimpleDateFormat("d MMM", new Locale("ru")).format(at.getTime()) + " " + hm;
     }
 
     /** До count ближайших событий по порядку: {название, «через …» или «Сегодня!», коротко}. */
@@ -206,18 +264,10 @@ final class Planner {
         for (Note note : notes) if (note.at == 0 || note.at > now - KEEP_PAST) visible.add(note);
         Collections.sort(visible, (a, b) -> Long.compare(a.at == 0 ? Long.MAX_VALUE : a.at, b.at == 0 ? Long.MAX_VALUE : b.at));
         List<String[]> out = new ArrayList<>();
-        Calendar today = Calendar.getInstance();
-        today.setTimeInMillis(now);
         for (Note note : visible) {
             String when = "";
             if (note.at != 0) {
-                Calendar at = Calendar.getInstance();
-                at.setTimeInMillis(note.at);
-                int days = at.get(Calendar.DAY_OF_YEAR) - today.get(Calendar.DAY_OF_YEAR)
-                        + 365 * (at.get(Calendar.YEAR) - today.get(Calendar.YEAR));
-                String hm = new SimpleDateFormat("HH:mm", Locale.ROOT).format(at.getTime());
-                when = days == 0 ? hm : days == 1 ? "завтра " + hm
-                        : new SimpleDateFormat("d MMM", new Locale("ru")).format(at.getTime()) + " " + hm;
+                when = when(note.at, now);
             }
             out.add(new String[] {when, note.text, note.at != 0 && note.at <= now ? "1" : ""});
         }

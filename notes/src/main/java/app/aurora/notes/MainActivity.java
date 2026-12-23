@@ -9,6 +9,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Один экран: заметки и события хранятся на телефоне и уходят на ТВ при первой возможности. */
@@ -45,7 +46,7 @@ public final class MainActivity extends Activity {
         new Thread(
                         () -> {
                             boolean ok = Sync.run(getApplicationContext());
-                            if (!ok) Sync.schedule(getApplicationContext());
+                            if (!ok) Sync.schedule(getApplicationContext(), false);
                             ui.post(this::refresh);
                         })
                 .start();
@@ -62,30 +63,65 @@ public final class MainActivity extends Activity {
                 JSONObject o = new JSONObject(Sync.prefs(MainActivity.this).getString("local", Sync.EMPTY));
                 o.put("key", Sync.prefs(MainActivity.this).getString("key", ""));
                 o.put("status", Sync.prefs(MainActivity.this).getString("status", ""));
+                o.put("copy", Sync.prefs(MainActivity.this).getString("settingsDate", ""));
                 return o.toString();
             } catch (Exception e) {
                 return Sync.EMPTY;
             }
         }
 
+        /** Одна запись за раз, а не весь список: страница могла отстать от обмена с ТВ. */
         @JavascriptInterface
-        public void save(String json) {
-            try {
-                JSONObject o = new JSONObject(json);
-                JSONObject clean = new JSONObject();
-                clean.put("notes", o.getJSONArray("notes"));
-                clean.put("events", o.getJSONArray("events"));
-                Sync.prefs(MainActivity.this).edit().putString("local", clean.toString()).commit();
-                ui.post(MainActivity.this::syncNow);
-            } catch (Exception ignored) {
-            }
+        public boolean add(String list, String item) {
+            if (!list.equals("notes") && !list.equals("events")) return false;
+            boolean done =
+                    Sync.edit(
+                            MainActivity.this,
+                            plan -> {
+                                JSONArray all = plan.getJSONArray(list);
+                                if (all.length() >= 200) return null;
+                                all.put(new JSONObject(item));
+                                return plan;
+                            });
+            if (done) ui.post(MainActivity.this::syncNow);
+            return done;
+        }
+
+        @JavascriptInterface
+        public void remove(String list, String id) {
+            if (!list.equals("notes") && !list.equals("events")) return;
+            boolean done =
+                    Sync.edit(
+                            MainActivity.this,
+                            plan -> {
+                                JSONArray all = plan.getJSONArray(list), kept = new JSONArray();
+                                for (int i = 0; i < all.length(); i++)
+                                    if (!id.equals(all.getJSONObject(i).optString("id"))) kept.put(all.get(i));
+                                return plan.put(list, kept);
+                            });
+            if (done) ui.post(MainActivity.this::syncNow);
         }
 
         @JavascriptInterface
         public void key(String key) {
             if (!key.matches("\\d{8}")) return;
-            Sync.prefs(MainActivity.this).edit().putString("key", key).commit();
+            Sync.key(MainActivity.this, key);
             ui.post(MainActivity.this::syncNow);
+        }
+
+        @JavascriptInterface
+        public void settings(boolean restore) {
+            new Thread(
+                            () -> {
+                                String text = Sync.settings(getApplicationContext(), restore);
+                                ui.post(
+                                        () -> {
+                                            if (web == null) return;
+                                            web.evaluateJavascript("copied(" + JSONObject.quote(text) + ")", null);
+                                            refresh();
+                                        });
+                            })
+                    .start();
         }
 
         @JavascriptInterface

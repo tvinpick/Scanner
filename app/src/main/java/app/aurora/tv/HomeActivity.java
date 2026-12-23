@@ -14,6 +14,7 @@ import android.widget.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public final class HomeActivity extends Activity {
     private static final int MEDIA = 17, PICK = 18;
@@ -113,6 +114,7 @@ public final class HomeActivity extends Activity {
                     changed();
                 }
             };
+    private ThemeGrid grid;
     private final Runnable remoteStatus =
             new Runnable() {
                 @Override
@@ -142,6 +144,8 @@ public final class HomeActivity extends Activity {
         home.addView(screen);
         panel = new Panel(this, screen);
         home.addView(panel);
+        grid = new ThemeGrid(this, screen);
+        home.addView(grid);
         controls = new ControlCenter(this, screen, catalog, panel);
         home.addView(controls.bar);
         intro = new SonyIntro(home, screen);
@@ -270,6 +274,10 @@ public final class HomeActivity extends Activity {
         getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(networks);
         tick.run();
         updateService();
+        if (AssistService.restored) {
+            AssistService.restored = false;
+            ui.post(this::recreate);
+        }
     }
 
     @Override
@@ -303,18 +311,21 @@ public final class HomeActivity extends Activity {
         ui.removeCallbacksAndMessages(null);
         feeds.destroy();
         screen.gallery.destroy();
+        grid.destroy();
         media.destroy();
         super.onDestroy();
     }
 
     boolean canShowArt() {
         return resumed
+                && !grid.open()
                 && !pressed
                 && !intro.playing()
                 && getSystemService(PowerManager.class).isInteractive();
     }
 
     void close() {
+        grid.close();
         controls.close();
         scan++;
         screen.gallery.cancel();
@@ -323,6 +334,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void menu(String name, Runnable parent) {
+        grid.close();
         controls.close();
         scan++;
         screen.gallery.cancel();
@@ -340,7 +352,7 @@ public final class HomeActivity extends Activity {
 
     private void updateService() {
         Intent service = new Intent(this, AssistService.class);
-        if (enabled("remote") || enabled("auto")) {
+        if (enabled("remote") || enabled("auto") || enabled("reminders")) {
             try {
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
                 else startService(service);
@@ -349,6 +361,11 @@ public final class HomeActivity extends Activity {
                 message("Проверьте разрешения фоновой службы");
             }
         } else stopService(service);
+    }
+
+    /** Открыт выбор темы: сетка или просмотр на весь экран. */
+    private boolean browsing() {
+        return screen.gallery.open() || grid.open();
     }
 
     @Override
@@ -386,7 +403,7 @@ public final class HomeActivity extends Activity {
                     pressed = true;
                     held = false;
                     if (!screen.isEditing()
-                            && !screen.gallery.open()
+                            && !browsing()
                             && !panel.open()
                             && !controls.bar.open()
                             && screen.tileSelected()) screen.pressTile(true);
@@ -394,7 +411,7 @@ public final class HomeActivity extends Activity {
                     held = true;
                     screen.pressTile(false);
                     if (!screen.isEditing()
-                            && !screen.gallery.open()
+                            && !browsing()
                             && !screen.arranging()
                             && !controls.bar.open()) quick();
                 } else if (!down && pressed) {
@@ -423,7 +440,7 @@ public final class HomeActivity extends Activity {
                 // Долгое нажатие ▶❚❚ открывает панель с «Приложениями» и «Настройками»
                 if (down && event.getRepeatCount() == 1
                         && !screen.isEditing()
-                        && !screen.gallery.open()
+                        && !browsing()
                         && !screen.arranging()
                         && !panel.open()
                         && !controls.bar.open()) {
@@ -487,6 +504,8 @@ public final class HomeActivity extends Activity {
             else controls.bar.move(dx);
         } else if (screen.arranging()) {
             screen.shift(dx);
+        } else if (grid.open()) {
+            grid.move(dx, dy);
         } else if (screen.gallery.open()) {
             screen.gallery.step(dx + dy);
         } else if (panel.open()) {
@@ -502,6 +521,7 @@ public final class HomeActivity extends Activity {
     private void back() {
         if (controls.bar.open()) controls.bar.close();
         else if (screen.arranging()) screen.endOrder(catalog, false);
+        else if (grid.open()) appearance();
         else if (screen.gallery.open()) {
             screen.gallery.cancel();
             appearance();
@@ -519,7 +539,8 @@ public final class HomeActivity extends Activity {
         else if (screen.arranging()) {
             screen.endOrder(catalog, true);
             message("Порядок сохранён");
-        } else if (screen.gallery.open()) screen.gallery.confirm();
+        } else if (grid.open()) grid.choose();
+        else if (screen.gallery.open()) screen.gallery.confirm();
         else if (panel.open()) panel.choose();
         else if (screen.isEditing()) screen.nextMode();
         else
@@ -765,6 +786,28 @@ public final class HomeActivity extends Activity {
             panel.add("Код «Заметок»  ·  " + pretty, () -> message("Код для приложения «Заметки»: " + pretty));
             panel.add("Скрыть код", this::close);
         }
+        toggle(
+                "reminders",
+                "Напоминания поверх видео",
+                () -> {
+                    AssistService.demo = enabled("reminders");
+                    if (enabled("reminders") && !Settings.canDrawOverlays(this))
+                        message("Для показа поверх видео нужен доступ поверх окон");
+                    updateService();
+                    phone();
+                });
+        if (enabled("reminders")) {
+            int lead = Math.max(0, Math.min(Reminders.LEADS.length - 1, prefs.getInt("reminderLead", 0)));
+            panel.add(
+                    "Напоминать  ·  " + Reminders.LEAD_NAMES[lead],
+                    () -> {
+                        int index = panel.index;
+                        prefs.edit().putInt("reminderLead", (lead + 1) % Reminders.LEADS.length).apply();
+                        updateService();
+                        phone();
+                        panel.move(index);
+                    });
+        }
     }
 
     private void appearance() {
@@ -774,18 +817,25 @@ public final class HomeActivity extends Activity {
                         ? ThemeGallery.name(screen.gallery.scene().id)
                         : "Свой фон";
         panel.detail("Сейчас  ·  " + current);
+        Runnable commit =
+                () -> {
+                    int id = screen.gallery.scene().id;
+                    prefs.edit().putInt("theme", id).apply();
+                    media.wallpaper(null, false);
+                    message("Тема «" + ThemeGallery.name(id) + "»");
+                };
         panel.add(
                 R.drawable.menu_theme,
-                "Галерея тем",
+                "Все темы",
                 () -> {
                     close();
-                    screen.gallery.start(
-                            () -> {
-                                int id = screen.gallery.scene().id;
-                                prefs.edit().putInt("theme", id).apply();
-                                media.wallpaper(null, false);
-                                message("Тема «" + ThemeGallery.name(id) + "»");
-                            });
+                    grid.show(screen.gallery.scene().id, id -> screen.gallery.apply(id, commit));
+                });
+        panel.add(
+                "Листать на весь экран",
+                () -> {
+                    close();
+                    screen.gallery.start(commit);
                 });
         toggle(
                 "live",
@@ -804,6 +854,7 @@ public final class HomeActivity extends Activity {
                     appearance();
                     panel.move(index);
                 });
+        panel.add("Ночной режим  ·  " + (enabled("night") ? nightHours() : "выкл"), this::nightMenu);
         panel.add("Фото или видео с ТВ", () -> files(false));
         panel.add(
                 "Выбрать файл через систему",
@@ -821,6 +872,49 @@ public final class HomeActivity extends Activity {
                     } catch (ActivityNotFoundException e) {
                         files(false);
                     }
+                });
+    }
+
+    private String nightHours() {
+        return String.format(
+                Locale.ROOT, "%02d:00–%02d:00", prefs.getInt("nightFrom", 22), prefs.getInt("nightTo", 7));
+    }
+
+    private void nightMenu() {
+        menu("Ночной режим", this::appearance);
+        panel.detail("Экран темнее, движение тем стоит");
+        Runnable again =
+                () -> {
+                    int index = panel.index;
+                    screen.updateNight();
+                    screen.redraw();
+                    nightMenu();
+                    panel.move(index);
+                };
+        panel.add(
+                "Ночной режим  ·  " + (enabled("night") ? "вкл" : "выкл"),
+                () -> {
+                    prefs.edit().putBoolean("night", !enabled("night")).apply();
+                    again.run();
+                });
+        hourItem("Начало", "nightFrom", 22, again);
+        hourItem("Конец", "nightTo", 7, again);
+        int bright = prefs.getInt("nightBright", 45);
+        panel.add(
+                "Яркость  ·  " + bright + "%",
+                () -> {
+                    prefs.edit().putInt("nightBright", bright >= 60 ? 30 : bright + 15).apply();
+                    again.run();
+                });
+    }
+
+    private void hourItem(String label, String key, int initial, Runnable again) {
+        int hour = prefs.getInt(key, initial);
+        panel.add(
+                String.format(Locale.ROOT, "%s  ·  %02d:00", label, hour),
+                () -> {
+                    prefs.edit().putInt(key, (hour + 1) % 24).apply();
+                    again.run();
                 });
     }
 

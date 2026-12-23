@@ -19,6 +19,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.*;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
+import org.robolectric.shadows.ShadowSettings;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.io.*;
@@ -726,6 +727,7 @@ public class HomeActivityTest {
         press(KeyEvent.KEYCODE_DPAD_DOWN);
         press(KeyEvent.KEYCODE_DPAD_CENTER);
         assertEquals("Темы и фон", ReflectionHelpers.getField(panel, "title"));
+        press(KeyEvent.KEYCODE_DPAD_DOWN);
         press(KeyEvent.KEYCODE_DPAD_CENTER);
         assertTrue(screen.gallery.open());
         assertFalse(panel.open());
@@ -882,6 +884,162 @@ public class HomeActivityTest {
         Dashboard again = ReflectionHelpers.getField(activity, "screen");
         assertTrue(again.widgetOn("notes"));
         assertTrue(again.parts.get("countdown").available());
+    }
+
+    private ThemeGrid openGrid() throws Exception {
+        activity.remote("menu");
+        press(20);
+        press(20);
+        press(23);
+        press(23);
+        ThemeGrid grid = ReflectionHelpers.getField(activity, "grid");
+        assertTrue(grid.open());
+        java.util.concurrent.ExecutorService worker = ReflectionHelpers.getField(grid, "worker");
+        worker.submit(() -> {}).get(60, TimeUnit.SECONDS);
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS);
+        return grid;
+    }
+
+    @Test
+    public void themeGridShowsEveryThemeAndApplies() throws Exception {
+        Set<Integer> ids = new HashSet<>();
+        int total = 0;
+        for (ThemeGallery.Section section : ThemeGallery.sections())
+            for (int id : section.ids) {
+                ids.add(id);
+                total++;
+            }
+        assertEquals(ThemeGallery.count(), total);
+        assertEquals(ThemeGallery.count(), ids.size());
+
+        ThemeGrid grid = openGrid();
+        android.util.SparseArray<Bitmap> thumbs = ReflectionHelpers.getField(grid, "thumbs");
+        assertEquals(ThemeGallery.count(), thumbs.size());
+        assertEquals(0, grid.selected());
+        capture("GridClassic");
+        for (int i = 0; i < 40; i++) press(19);
+        assertEquals("newyear", ThemeGallery.live(grid.selected()));
+        capture("GridTop");
+        press(20);
+        assertEquals(ThemeGallery.FIRST_LIVE, grid.selected());
+        press(22);
+        press(20);
+        assertEquals(ThemeGallery.FIRST_LIVE + 6, grid.selected());
+        for (int i = 0; i < 4; i++) press(20);
+        capture("GridStrict");
+        press(4);
+        assertFalse(grid.open());
+        assertTrue(panel.open());
+        press(4);
+        press(4);
+        assertEquals(0, screen.gallery.scene().id);
+
+        grid = openGrid();
+        for (int i = 0; i < 40; i++) press(19);
+        press(23);
+        awaitScene();
+        assertFalse(grid.open());
+        assertFalse(screen.gallery.open());
+        assertEquals(ThemeGallery.count() - 1, prefs().getInt("theme", -1));
+        assertEquals(ThemeGallery.count() - 1, screen.gallery.scene().id);
+    }
+
+    @Test
+    public void nightModeDimsAndStopsMotion() throws Exception {
+        assertTrue(Dashboard.isNight(23, 22, 7));
+        assertTrue(Dashboard.isNight(3, 22, 7));
+        assertFalse(Dashboard.isNight(7, 22, 7));
+        assertTrue(Dashboard.isNight(14, 13, 15));
+        assertFalse(Dashboard.isNight(5, 6, 6));
+        assertFalse(screen.night());
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        prefs().edit()
+                .putInt("theme", ThemeGallery.count() - 1)
+                .putBoolean("night", true)
+                .putInt("nightFrom", hour)
+                .putInt("nightTo", (hour + 2) % 24)
+                .commit();
+        activity.recreate();
+        shadowOf(android.os.Looper.getMainLooper()).idle();
+        Dashboard now = new Dashboard(activity, prefs());
+        assertTrue(now.night());
+        assertFalse((boolean) ReflectionHelpers.getField(now, "liveMoving"));
+        LiveScene live = ReflectionHelpers.getField(now, "liveScene");
+        assertTrue(live.still);
+        prefs().edit().putBoolean("night", false).commit();
+        now.updateNight();
+        assertFalse(now.night());
+        assertTrue((boolean) ReflectionHelpers.getField(now, "liveMoving"));
+        assertFalse(live.still);
+        now.gallery.destroy();
+    }
+
+    @Test
+    public void nightScreenStaysReadable() throws Exception {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        prefs().edit().putBoolean("night", true).putInt("nightFrom", hour).putInt("nightTo", (hour + 2) % 24).commit();
+        screen.updateNight();
+        assertTrue(screen.night());
+        capture("NightHome");
+    }
+
+    @Test
+    public void remindersFireOnceAndOldNotesAreForgotten() throws Exception {
+        long now = 1_798_000_000_000L, hour = 3600_000L;
+        Planner.Note soon = new Planner.Note("s", "Скоро", now + hour);
+        Planner.Note late = new Planner.Note("l", "Недавно", now - hour);
+        Planner.Note old = new Planner.Note("o", "Вчера", now - 25 * hour);
+        Planner.Note plain = new Planner.Note("p", "Без времени", 0);
+        List<Planner.Note> all = Arrays.asList(soon, late, old, plain);
+        Set<String> shown = new HashSet<>();
+        assertEquals(Collections.singletonList(late), Planner.due(all, 0, now, shown));
+        shown.add(late.mark());
+        assertTrue(Planner.due(all, 0, now, shown).isEmpty());
+        assertEquals(Collections.singletonList(soon), Planner.due(all, hour, now, shown));
+        assertEquals(soon.at, Planner.nextDue(all, 0, now));
+        assertEquals(0, Planner.nextDue(Arrays.asList(late, plain), 0, now));
+        assertEquals(Arrays.asList(soon, late, plain), Planner.fresh(all, now));
+        StringBuilder many = new StringBuilder("{\"notes\":[");
+        for (int i = 0; i < 201; i++) many.append(i == 0 ? "" : ",").append("{\"text\":\"n").append(i).append("\"}");
+        assertNull(Planner.accept(many + "]}"));
+
+        ShadowSettings.setCanDrawOverlays(true);
+        long real = System.currentTimeMillis();
+        prefs().edit().putString("notes", "[{\"id\":\"t\",\"text\":\"Тренировка\",\"at\":" + (real - 1000) + "}]").commit();
+        Reminders reminders = new Reminders(activity, prefs(), new android.os.Handler(android.os.Looper.getMainLooper()));
+        reminders.start();
+        android.widget.LinearLayout card = ReflectionHelpers.getField(reminders, "card");
+        assertNotNull(card);
+        assertTrue(((android.widget.TextView) card.getChildAt(1)).getText().toString().endsWith("Тренировка"));
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS);
+        card.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY), 0);
+        card.layout(0, 0, 720, card.getMeasuredHeight());
+        Bitmap image = Bitmap.createBitmap(720, card.getHeight(), Bitmap.Config.ARGB_8888);
+        card.draw(new Canvas(image));
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(25, TimeUnit.SECONDS);
+        assertNull(ReflectionHelpers.getField(reminders, "card"));
+        reminders.check();
+        assertNull(ReflectionHelpers.getField(reminders, "card"));
+        reminders.stop();
+    }
+
+    @Test
+    public void settingsCopyRestoresAfterReinstall() throws Exception {
+        prefs().edit().clear()
+                .putInt("theme", 17).putBoolean("night", true).putString("favorites", "a,b")
+                .putString("appKey", "11112222").putString("notes", "[]").commit();
+        String copy = Backup.save(prefs());
+        assertFalse(copy.contains("11112222"));
+        prefs().edit().clear().putString("appKey", "33334444").putInt("theme", 0).putBoolean("extra", true).commit();
+        assertTrue(Backup.load(prefs(), copy));
+        assertEquals(17, prefs().getInt("theme", 0));
+        assertTrue(prefs().getBoolean("night", false));
+        assertEquals("a,b", prefs().getString("favorites", ""));
+        assertEquals("33334444", prefs().getString("appKey", ""));
+        assertFalse(prefs().contains("extra"));
+        assertFalse(Backup.load(prefs(), "{\"aurora\":1,\"values\":{\"theme\":\"text\"}}"));
+        assertFalse(Backup.load(prefs(), "мусор"));
+        assertEquals(17, prefs().getInt("theme", 0));
     }
 
     @Test

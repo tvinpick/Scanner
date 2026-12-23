@@ -19,7 +19,19 @@ final class Remote implements Closeable {
         String load();
 
         boolean save(String body);
+
+        /** Копия настроек для телефона. */
+        default String settings() {
+            return "{}";
+        }
+
+        default boolean settings(String body) {
+            return false;
+        }
     }
+
+    // 200 заметок по 120 русских букв с запасом
+    private static final int LIMIT = 131_072;
 
     private static final List<String> KEYS =
             Arrays.asList(
@@ -101,7 +113,15 @@ final class Remote implements Closeable {
                 body = store.load().getBytes(StandardCharsets.UTF_8);
                 type = "application/json";
             }
-        } else if (store != null && lines[0].equals("POST /planner/set HTTP/1.1")) {
+        } else if (store != null && lines[0].equals("POST /settings/get HTTP/1.1")) {
+            status = check(headers);
+            if (status == 200) {
+                body = store.settings().getBytes(StandardCharsets.UTF_8);
+                type = "application/json";
+            }
+        } else if (store != null
+                && (lines[0].equals("POST /planner/set HTTP/1.1")
+                        || lines[0].equals("POST /settings/set HTTP/1.1"))) {
             int length;
             try {
                 length = Integer.parseInt(headers.getOrDefault("content-length", "-1"));
@@ -109,7 +129,7 @@ final class Remote implements Closeable {
                 length = -1;
             }
             status = check(headers);
-            if (status == 200 && (length < 0 || length > 16384)) status = 413;
+            if (status == 200 && (length < 0 || length > LIMIT)) status = 413;
             if (status == 200) {
                 byte[] data = new byte[length];
                 int read = 0;
@@ -118,10 +138,11 @@ final class Remote implements Closeable {
                     if (got < 0 || System.nanoTime() - start > 4_000_000_000L) return;
                     read += got;
                 }
-                status = store.save(new String(data, StandardCharsets.UTF_8)) ? 200 : 400;
+                String text = new String(data, StandardCharsets.UTF_8);
+                boolean done = lines[0].contains("/planner/") ? store.save(text) : store.settings(text);
+                status = done ? 200 : 400;
             }
-        }
-        else if (lines[0].equals("GET / HTTP/1.1")) {
+        } else if (lines[0].equals("GET / HTTP/1.1")) {
             status = 200;
             body = page;
         } else if (lines[0].matches("POST /key/[a-z]+ HTTP/1\\.1")) {

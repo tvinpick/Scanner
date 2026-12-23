@@ -19,9 +19,14 @@ public final class AssistService extends Service {
     private static final String CHANNEL = "control";
     static volatile HomeActivity foreground;
     static volatile String status = "Подключение…";
+    /** Показать пример карточки при следующем запуске службы. */
+    static volatile boolean demo;
+    /** Настройки вернули с телефона, пока главный экран был закрыт. */
+    static volatile boolean restored;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Catalog catalog;
+    private Reminders reminders;
     private ConnectivityManager network;
     private boolean listening, watching, connected;
     private String port;
@@ -62,6 +67,7 @@ public final class AssistService extends Service {
     public void onCreate() {
         super.onCreate();
         catalog = new Catalog(this);
+        reminders = new Reminders(this, catalog.prefs, ui);
         network = getSystemService(ConnectivityManager.class);
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26)
@@ -105,7 +111,12 @@ public final class AssistService extends Service {
         } else if (!remote && listening) {
             stopRemote();
         }
-        if (!watching && !listening) stopSelf();
+        if (catalog.prefs.getBoolean("reminders", false)) {
+            reminders.start();
+            if (demo) reminders.show("18:00  ·  Так будут выглядеть напоминания");
+        } else reminders.stop();
+        demo = false;
+        if (!watching && !listening && !reminders.running()) stopSelf();
         return START_STICKY;
     }
 
@@ -203,9 +214,34 @@ public final class AssistService extends Service {
 
                 @Override
                 public String load() {
-                    return Planner.toJson(
-                            Planner.notes(catalog.prefs.getString("notes", "[]")),
-                            Planner.events(catalog.prefs.getString("events", Planner.DEFAULT_EVENTS)));
+                    long now = System.currentTimeMillis();
+                    String json =
+                            Planner.toJson(
+                                    Planner.fresh(Planner.notes(catalog.prefs.getString("notes", "[]")), now),
+                                    Planner.freshEvents(
+                                            Planner.events(catalog.prefs.getString("events", Planner.DEFAULT_EVENTS)), now));
+                    // Номера записей и уборка старого должны сохраниться, иначе следующий ответ будет другим
+                    String[] same = Planner.accept(json);
+                    if (same != null)
+                        catalog.prefs.edit().putString("notes", same[0]).putString("events", same[1]).commit();
+                    return json;
+                }
+
+                @Override
+                public String settings() {
+                    return Backup.save(catalog.prefs);
+                }
+
+                @Override
+                public boolean settings(String body) {
+                    if (!Backup.load(catalog.prefs, body)) return false;
+                    ui.post(
+                            () -> {
+                                HomeActivity home = foreground;
+                                if (home != null) home.recreate();
+                                else restored = true;
+                            });
+                    return true;
                 }
 
                 @Override
@@ -215,6 +251,7 @@ public final class AssistService extends Service {
                     catalog.prefs.edit().putString("notes", clean[0]).putString("events", clean[1]).commit();
                     ui.post(
                             () -> {
+                                if (reminders.running()) reminders.check();
                                 HomeActivity home = foreground;
                                 if (home != null) home.plannerChanged();
                             });
@@ -306,6 +343,7 @@ public final class AssistService extends Service {
     public void onDestroy() {
         if (watching) catalog.inputs.unregisterCallback(hdmi);
         if (listening) stopRemote();
+        reminders.stop();
         worker.shutdownNow();
         super.onDestroy();
     }

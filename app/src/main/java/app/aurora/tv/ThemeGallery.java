@@ -147,6 +147,63 @@ final class ThemeGallery {
     }
 
     /** Движение поверх фона для темы или null, если у темы его нет. */
+    static final class Section {
+        final String name;
+        final int[] ids;
+
+        Section(String name, int[]... ranges) {
+            this.name = name;
+            int n = 0;
+            for (int[] r : ranges) n += r[1] - r[0] + 1;
+            ids = new int[n];
+            n = 0;
+            for (int[] r : ranges) for (int id = r[0]; id <= r[1]; id++) ids[n++] = id;
+        }
+    }
+
+    /** Разделы для сетки тем. Каждая тема входит ровно в один раздел. */
+    static java.util.List<Section> sections() {
+        int last = STYLES.length - 1;
+        return java.util.Arrays.asList(
+                new Section("Праздничные", new int[] {last, last}),
+                new Section("Живые", new int[] {FIRST_LIVE, FIRST_LIVE + 7}),
+                new Section("Строгие", new int[] {FIRST_CLAUDE, FIRST_LIVE - 1}, new int[] {FIRST_LIVE + 16, last - 1}),
+                new Section("Рамки", new int[] {FIRST_LIVE + 8, FIRST_LIVE + 15}),
+                new Section("Классика Авроры", new int[] {0, FIRST_CLAUDE - 1}));
+    }
+
+    static int count() {
+        return STYLES.length;
+    }
+
+    /** Миниатюра темы 320×180. Вызывать в фоне. */
+    static Bitmap thumbnail(Resources res, int id) {
+        Bitmap out = Bitmap.createBitmap(320, 180, Bitmap.Config.RGB_565);
+        Canvas c = new Canvas(out);
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        Rect all = new Rect(0, 0, 320, 180);
+        BitmapFactory.Options small = new BitmapFactory.Options();
+        small.inSampleSize = 4;
+        Spec spec = STYLES[id];
+        String live = live(id);
+        LiveScene scene = live == null ? null : new LiveScene(live);
+        if (scene == null || scene.overlay()) {
+            Bitmap base = BitmapFactory.decodeResource(res, spec.base, small);
+            paint.setColorFilter(tint(id));
+            if (base != null) c.drawBitmap(base, null, all, paint);
+            paint.setColorFilter(null);
+        }
+        if (scene != null) {
+            c.scale(320 / 960f, 180 / 540f);
+            scene.still = true;
+            scene.draw(c, 3, 0);
+        } else if (spec.front != 0) {
+            Bitmap front = BitmapFactory.decodeResource(res, spec.front, small);
+            if (front != null) c.drawBitmap(front, null, all, paint);
+        }
+        return out;
+    }
+
     static String fx(int id) {
         return id >= FIRST_CLAUDE && id < STYLES.length ? FX[id - FIRST_CLAUDE] : null;
     }
@@ -241,6 +298,13 @@ final class ThemeGallery {
     void start(Runnable apply) {
         this.apply = apply;
         choose(saved.id < FIRST_SCENE ? FIRST_SCENE : saved.id);
+    }
+
+    /** Тема уже выбрана в сетке: загрузить и сразу применить. */
+    void apply(int id, Runnable apply) {
+        this.apply = apply;
+        choose(valid(id));
+        confirm();
     }
 
     void step(int direction) {

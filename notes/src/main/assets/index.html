@@ -12,7 +12,7 @@ section{margin:16px 0;padding:16px;border:1px solid #ffffff1a;border-radius:22px
 h2{font-size:12px;letter-spacing:4px;font-weight:500;margin:0 0 10px;color:#bac4ce}
 input,button{font:inherit;color:inherit;border:1px solid #ffffff21;border-top-color:#ffffff38;background:linear-gradient(150deg,#ffffff1e,#ffffff07);border-radius:14px}
 input{height:48px;padding:0 14px;background:#0003;width:100%}
-button{height:48px;padding:0 16px;transition:transform .12s}button:active{transform:scale(.95)}
+button{height:48px;padding:0 16px;transition:transform .12s}button:active{transform:scale(.95)}button:disabled{opacity:.45}
 .main{background:linear-gradient(145deg,#fff,#c8d1db);color:#101519;border:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .row input[type=date],.row input[type=datetime-local]{flex:1;min-width:160px;width:auto}
@@ -28,7 +28,7 @@ label input{width:20px;height:20px}
 <div id="status"></div>
 <section id="tv"><h2>ТЕЛЕВИЗОР</h2>
  <div class="row"><input id="key" inputmode="numeric" maxlength="8" placeholder="Код из меню «Пульт на телефоне»"><button class="main" id="keyok">ОК</button></div>
- <p class="hint">На телевизоре: Меню → Пульт на телефоне → включите «Пульт» → «Код для приложения «Заметки»». Нужно один раз.</p>
+ <p class="hint">На телевизоре: Меню → Пульт на телефоне → включите «Пульт» → «Код «Заметок»». Нужно один раз.</p>
 </section>
 <section><h2>ЗАМЕТКИ</h2><div id="notes"></div>
  <div class="row"><input id="nt" placeholder="Например: купить молоко" maxlength="120"></div>
@@ -37,6 +37,11 @@ label input{width:20px;height:20px}
 <section><h2>СОБЫТИЯ</h2><div id="events"></div>
  <div class="row"><input id="en" placeholder="Например: день рождения" maxlength="40"></div>
  <div class="row"><input id="ed" type="date"><label><input id="ey" type="checkbox" checked> каждый год</label><button class="main" id="ea">Добавить</button></div>
+</section>
+<section><h2>НАСТРОЙКИ АВРОРЫ</h2>
+ <p class="hint" style="margin:0 2px 10px">Тема, плитки, виджеты и расположение. Пригодится, если Аврору придётся ставить заново.</p>
+ <div class="row"><button class="main" id="cs">Сохранить копию</button><button id="cr">Вернуть на ТВ</button></div>
+ <p class="hint" id="copy"></p><p class="hint" id="ct"></p>
 </section>
 <p class="hint" style="text-align:center">Всё хранится на телефоне. Дома, в одной сети с телевизором, изменения уходят на экран сами.</p>
 <script>
@@ -49,14 +54,21 @@ function day(d){const p=d.split('-');return d.length==5?p[1]+'.'+p[0]+' · ка�
 function draw(){
  $('#notes').innerHTML=plan.notes.map((x,i)=>'<div class="item"><span>'+esc(x.text)+(x.at?'<small>'+when(x.at)+'</small>':'')+'</span><button data-n="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
  $('#events').innerHTML=plan.events.map((x,i)=>'<div class="item"><span>'+esc(x.name)+'<small>'+day(x.date)+'</small></span><button data-e="'+i+'">✕</button></div>').join('')||'<div class="empty">Пока пусто</div>'
- document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{plan.notes.splice(+b.dataset.n,1);save()})
- document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{plan.events.splice(+b.dataset.e,1);save()})}
-function save(){draw();Aurora.save(JSON.stringify({notes:plan.notes,events:plan.events}))}
+ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>drop('notes',plan.notes[+b.dataset.n].id))
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>drop('events',plan.events[+b.dataset.e].id))}
+function add(list,item){if(Aurora.add(list,JSON.stringify(item))){refresh();return true}$('#status').textContent='Не добавлено: в списке уже 200 записей';return false}
+function drop(list,id){Aurora.remove(list,id);refresh()}
 window.refresh=function(){const s=JSON.parse(Aurora.state());plan={notes:s.notes||[],events:s.events||[]};$('#status').textContent=s.status||'';
- $('#tv').style.display=s.key?'none':'';draw()}
+ $('#tv').style.display=s.key&&!/не принял код/.test(s.status)?'none':'';$('#copy').textContent=s.copy?'Копия от '+s.copy:'Копии пока нет';draw()}
+window.copied=t=>{$('#ct').textContent=t;$('#cs').disabled=$('#cr').disabled=false}
+function copy(back){$('#ct').textContent='Ищу телевизор…';$('#cs').disabled=$('#cr').disabled=true;Aurora.settings(back)}
+let sure=0
+$('#cs').onclick=()=>copy(false)
+$('#cr').onclick=()=>{const b=$('#cr');if(Date.now()-sure<5000){sure=0;b.textContent='Вернуть на ТВ';copy(true);return}
+ sure=Date.now();b.textContent='Точно вернуть?';setTimeout(()=>{b.textContent='Вернуть на ТВ'},5000)}
 $('#keyok').onclick=()=>{const k=$('#key').value.replace(/\D/g,'');if(k.length==8){Aurora.key(k);$('#key').value=''}else $('#status').textContent='Код — 8 цифр'}
 $('#status').onclick=()=>{$('#tv').style.display='';Aurora.sync()}
-$('#na').onclick=()=>{const t=$('#nt').value.trim();if(!t)return;const w=$('#nw').value;plan.notes.push({id:uid(),text:t,at:w?new Date(w).getTime():0});$('#nt').value='';$('#nw').value='';save()}
-$('#ea').onclick=()=>{const t=$('#en').value.trim(),d=$('#ed').value;if(!t||!d)return;plan.events.push({id:uid(),name:t,date:$('#ey').checked?d.slice(5):d});$('#en').value='';save()}
+$('#na').onclick=()=>{const t=$('#nt').value.trim();if(!t)return;const w=$('#nw').value;if(add('notes',{id:uid(),text:t,at:w?new Date(w).getTime():0})){$('#nt').value='';$('#nw').value=''}}
+$('#ea').onclick=()=>{const t=$('#en').value.trim(),d=$('#ed').value;if(!t||!d)return;if(add('events',{id:uid(),name:t,date:$('#ey').checked?d.slice(5):d}))$('#en').value=''}
 refresh()
 </script></html>
