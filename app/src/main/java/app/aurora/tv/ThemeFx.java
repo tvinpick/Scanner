@@ -89,8 +89,8 @@ final class ThemeFx extends View implements Choreographer.FrameCallback {
     @Override
     public void doFrame(long now) {
         if (!running) return;
-        Choreographer.getInstance().postFrameCallback(this);
-        if (last != 0 && now - last < 33_000_000L) return; // не чаще 30 кадров/с
+        // Следующий кадр не раньше чем через 25 мс: около 30 кадров/с без пустых пробуждений
+        Choreographer.getInstance().postFrameCallbackDelayed(this, 25);
         float dt = last == 0 ? 0.033f : Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         step(dt, (now - t0) / 1e9f);

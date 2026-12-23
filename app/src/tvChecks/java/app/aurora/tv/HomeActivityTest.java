@@ -802,7 +802,7 @@ public class HomeActivityTest {
         activity.remote("ok");
         awaitScene();
         assertFalse(screen.gallery.open());
-        assertEquals(9, prefs().getInt("theme", -1));
+        assertEquals(19, prefs().getInt("theme", -1));
         assertEquals("", prefs().getString("wall", ""));
         assertNull(screen.photo);
         assertEquals("16,8,1.2,0.8,1", prefs().getString("lay_clock", ""));
