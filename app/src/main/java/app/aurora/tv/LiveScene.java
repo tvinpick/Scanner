@@ -710,7 +710,7 @@ final class LiveScene {
     /** Часы, которые двигаются сами и требуют перерисовки каждый кадр. */
     /** Насколько притемнять живой фон под текстом: детской нужно светлое небо. */
     int shade() {
-        return "kids".equals(kind) ? 90 : 255;
+        return "kids".equals(kind) ? 40 : 255;
     }
 
     static boolean animated(String style) {
