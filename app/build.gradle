@@ -47,7 +47,8 @@ android {
         testOptions.unitTests.includeAndroidResources = true
         testOptions.unitTests.all {
             maxHeapSize = "1536m"
-            testLogging.events "passed", "failed"
+            testLogging.events "started", "passed", "failed"
+            testLogging.exceptionFormat "full"
         }
         sourceSets.testDebug.java.srcDir("src/tvChecks/java")
     }

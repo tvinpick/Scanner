@@ -419,12 +419,9 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
             invalidate();
             return ok;
         }
-        if (navigation.isEmpty()) return true;
-        int i = navigation.indexOf(selected);
-        int n = favorites.size();
-        if (dx != 0) i = Math.max(0, Math.min((i < n ? n : navigation.size()) - 1, i + dx));
-        else if (dy < 0) i = Math.min(navigation.size() - 1, i < n ? n : i + 1);
-        else if (i >= n) i = i == n ? lastTile : i - 1;
+        // На экране остались только плитки: вверх и вниз здесь ничего не выбирают
+        if (navigation.isEmpty() || dx == 0) return true;
+        int i = Math.max(0, Math.min(navigation.size() - 1, navigation.indexOf(selected) + dx));
         select(navigation.get(i));
         return true;
     }

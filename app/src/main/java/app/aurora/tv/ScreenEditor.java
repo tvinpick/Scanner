@@ -29,15 +29,21 @@ final class ScreenEditor {
     }
 
     private void select(int direction) {
-        do {
+        // Не больше одного круга: если доступных элементов нет, не зависаем
+        for (int i = 0; i < items.size(); i++) {
             index = (index + direction + items.size()) % items.size();
-        } while (!current().available());
+            if (current().available()) break;
+        }
         update();
     }
 
+    private boolean anyAvailable() {
+        for (Widget w : items) if (w.available()) return true;
+        return false;
+    }
+
     void update() {
-        // The menu always remains available, even with no favorites.
-        if (!current().available()) {
+        if (!current().available() && anyAvailable()) {
             mode = 0;
             select(1);
             return;

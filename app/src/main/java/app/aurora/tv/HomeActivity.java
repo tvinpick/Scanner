@@ -492,7 +492,7 @@ public final class HomeActivity extends Activity {
         } else if (panel.open()) {
             if (dx < 0) panel.back();
             else panel.move(dx == 0 ? dy : 5);
-        } else if (dy > 0 && !screen.isEditing() && screen.tileSelected()) {
+        } else if (dy > 0 && !screen.isEditing()) {
             if (repeats == 0) controls.show(ControlBar.Action.INPUTS);
         } else if (!screen.move(dx, dy, repeats) && repeats == 0) {
             message("«" + screen.current().name + "» нельзя скрыть");

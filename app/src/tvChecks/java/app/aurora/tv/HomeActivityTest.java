@@ -377,9 +377,9 @@ public class HomeActivityTest {
     @Test
     public void screenAndRemote() throws Exception {
         assertEquals(Catalog.YOUTUBE, screen.selected);
-        assertEquals(8, screen.parts.size());
-        screen.parts.get("weather").hidden = false;
-        screen.parts.get("weather").apply(false, 2, 2);
+        assertEquals(6, screen.parts.size());
+        screen.parts.get("network").hidden = false;
+        screen.parts.get("network").apply(false, 2, 2);
         screen.temperature = "3°";
         screen.wifi = true;
         shadowOf(android.os.Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS);
@@ -492,7 +492,7 @@ public class HomeActivityTest {
         screen.reload(catalog.tiles());
         assertFalse(screen.parts.get("clock").hidden);
         enterEditor();
-        for (String id : new String[] {"tiles", "menu"}) {
+        for (String id : new String[] {"tiles"}) {
             selectWidget(id);
             press(23);
             press(23);
@@ -538,9 +538,6 @@ public class HomeActivityTest {
         assertEquals(usb.getPivotX() + usb.getLeft(), wifi.getPivotX() + wifi.getLeft(), .01);
         capture("EditorNetwork");
         press(4);
-        selectWidget("menu");
-        capture("EditorMenu");
-        press(4);
         assertEquals("8,0,1.0,1.0,1", prefs().getString("lay_clock", ""));
         assertEquals("0,8,0.95,0.9,1", prefs().getString("lay_network", ""));
         controller.pause().resume();
@@ -579,11 +576,11 @@ public class HomeActivityTest {
         assertEquals("clock", screen.current().id);
         capture("Editor");
         press(21);
-        assertEquals("menu", screen.current().id);
+        assertEquals("tiles", screen.current().id);
         press(20);
         assertEquals("clock", screen.current().id);
         press(19);
-        assertEquals("menu", screen.current().id);
+        assertEquals("tiles", screen.current().id);
         press(22);
         press(23);
         press(22);
@@ -613,7 +610,7 @@ public class HomeActivityTest {
         capture("EditorHidden");
         press(4);
         press(22);
-        assertEquals("weather", screen.current().id);
+        assertEquals("network", screen.current().id);
         assertEquals(.18f, date.getAlpha(), .001);
         press(4);
         assertEquals(0f, date.getAlpha(), 0f);
@@ -741,8 +738,8 @@ public class HomeActivityTest {
     public void themesPreviewApplyAndRestore() throws Exception {
         screen.wifi = true;
         screen.temperature = "3°";
-        screen.parts.get("weather").hidden = false;
-        screen.parts.get("weather").apply(false, 2, 2);
+        screen.parts.get("network").hidden = false;
+        screen.parts.get("network").apply(false, 2, 2);
         shadowOf(android.os.Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS);
         assertEquals(0, screen.gallery.scene().id);
         assertFalse(prefs().getBoolean("live", false));
@@ -1012,8 +1009,6 @@ public class HomeActivityTest {
         assertEquals(80, screen.parts.get("tiles").bounds.width(), .1);
         assertEquals("new.app", screen.selected);
         press(19);
-        assertEquals("apps", screen.selected);
-        press(20);
         assertEquals("new.app", screen.selected);
         press(21);
         assertEquals(Catalog.LEARN, screen.selected);
@@ -1055,22 +1050,22 @@ public class HomeActivityTest {
     }
 
     @Test
-    public void auditMenuCaptionsFitTheirOwnLayer() throws Exception {
-        prefs().edit().putString("lay_menu", "0,0,1.0,0.6,1").commit();
-        Catalog catalog = ReflectionHelpers.getField(activity, "catalog");
-        screen.reload(catalog.tiles());
+    public void appsAndSettingsLiveInControlBar() throws Exception {
+        assertNull(screen.parts.get("menu"));
         press(19);
-        capture("MenuFocus");
-        for (View part : screen.parts.get("menu").members) {
-            Bitmap bmp = renderLayer(part);
-            int y0 = part.getPaddingTop() + 64, count = 0;
-            for (int y = y0; y < bmp.getHeight(); y++)
-                for (int x = 0; x < bmp.getWidth(); x++)
-                    if (Color.alpha(bmp.getPixel(x, y)) > 128) count++;
-            assertTrue("Visible caption pixels below focused icon: " + count, count > 110);
-            press(19);
-        }
-        assertEquals(68, screen.parts.get("menu").bounds.width(), .1);
+        assertEquals(Catalog.YOUTUBE, screen.selected);
+        control(ControlBar.Action.SETTINGS);
+        assertTrue(panel.open());
+        press(4);
+        assertFalse(panel.open());
+        key(0, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0);
+        key(0, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 1);
+        key(1, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 1);
+        assertTrue(bar().open());
+        assertEquals(ControlBar.Action.APPS, bar().selected());
+        capture("ControlBarApps");
+        press(23);
+        assertFalse(bar().open());
     }
 
     @Test
@@ -1233,7 +1228,7 @@ public class HomeActivityTest {
     public void auditEmptyFavoritesStillReachSettings() throws Exception {
         Catalog catalog = ReflectionHelpers.getField(activity, "catalog");
         screen.reload(Collections.emptyList());
-        assertEquals("apps", screen.selected);
+        assertEquals("", screen.selected);
         assertFalse(screen.parts.get("tiles").available());
         press(19);
         press(23);
@@ -1242,14 +1237,16 @@ public class HomeActivityTest {
         press(23);
         press(23);
         assertTrue(screen.isEditing());
-        selectWidget("menu");
-        press(21);
-        assertEquals("network", screen.current().id);
+        for (int i = 0; i < 8; i++) {
+            press(22);
+            assertTrue(screen.current().available());
+        }
         press(4);
         screen.reload(catalog.tiles());
-        press(20);
-        press(20);
         assertEquals(Catalog.YOUTUBE, screen.selected);
+        control(ControlBar.Action.SETTINGS);
+        assertTrue(panel.open());
+        press(4);
         capture("FavoritesRestored");
     }
 
@@ -1468,7 +1465,7 @@ public class HomeActivityTest {
 
     @Test
     public void controlBarArtManualWakeAndEditorRestore() throws Exception {
-        screen.parts.get("weather").hidden = false;
+        screen.parts.get("network").hidden = false;
         screen.temperature = "12°";
         press(22);
         control(ControlBar.Action.ART);
