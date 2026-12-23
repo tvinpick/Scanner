@@ -440,12 +440,10 @@ public class HomeActivityTest {
 
     @Test
     public void appsAndMenu() {
-        press(19);
-        press(23);
+        control(ControlBar.Action.APPS);
         assertEquals("Все приложения", ReflectionHelpers.getField(panel, "title"));
         press(4);
-        press(19);
-        press(23);
+        control(ControlBar.Action.SETTINGS);
         assertEquals("Быстрое меню", ReflectionHelpers.getField(panel, "title"));
         press(23);
         press(23);
@@ -537,6 +535,7 @@ public class HomeActivityTest {
         View usb = net.members[0], wifi = net.members[1];
         assertEquals(usb.getPivotX() + usb.getLeft(), wifi.getPivotX() + wifi.getLeft(), .01);
         capture("EditorNetwork");
+        press(4);
         press(4);
         assertEquals("8,0,1.0,1.0,1", prefs().getString("lay_clock", ""));
         assertEquals("0,8,0.95,0.9,1", prefs().getString("lay_network", ""));
@@ -639,7 +638,6 @@ public class HomeActivityTest {
     @Test
     public void editorSkipsUnavailableAndShowsTrack() throws Exception {
         enterEditor();
-        press(22);
         press(22);
         assertEquals("network", screen.current().id);
         press(22);
