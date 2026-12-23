@@ -1,7 +1,7 @@
 name: Aurora checks
 on:
   push:
-    branches: [aurora-checks]
+    branches: [aurora, aurora-checks]
   workflow_dispatch:
 
 permissions:

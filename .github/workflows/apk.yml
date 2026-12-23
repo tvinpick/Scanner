@@ -44,7 +44,7 @@ jobs:
             echo "Нет секрета TV_SIGNING_PASSWORD: подпись запасным ключом aurora-claude.p12"
             export TV_SIGNING_PASSWORD=aurora-claude TV_SIGNING_FILE=aurora-claude.p12
           fi
-          # Набор tvChecks пока не обновлён под новую панель и строку значков — гоняем обычные тесты
+          # Полный набор tvChecks идёт отдельно (checks.yml), чтобы APK собирался быстро
           gradle --no-daemon --console=plain -Pandroid.useAndroidX=true testDebugUnitTest assembleRelease
           apk=app/build/outputs/apk/release/app-release.apk
           signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
