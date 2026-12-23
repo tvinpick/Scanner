@@ -655,6 +655,12 @@ public class HomeActivityTest {
         assertEquals("label", screen.current().id);
         capture("EditorLabel");
         press(22);
+        assertEquals("forecast", screen.current().id);
+        press(22);
+        assertEquals("countdown", screen.current().id);
+        press(22);
+        assertEquals("notes", screen.current().id);
+        press(22);
         assertEquals("tiles", screen.current().id);
         press(23);
         press(23);
