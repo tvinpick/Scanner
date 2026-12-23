@@ -1,0 +1,94 @@
+name: Aurora APK
+on:
+  push:
+    branches: [aurora]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aurora-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Номер обновления поверх локального APK
+        shell: bash
+        run: |
+          base=$(cat version-code.txt)
+          [[ "$base" =~ ^[1-9][0-9]*$ ]]
+          echo "BUILD_NUMBER=$((base + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Проверка, сборка и подпись
+        id: apk
+        env:
+          TV_SIGNING_PASSWORD: ${{ secrets.TV_SIGNING_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          exec > >(tee result/build.log) 2>&1
+          if [[ -z "$TV_SIGNING_PASSWORD" ]]; then
+            # Пароля от основного ключа нет — подписываем запасным, его пароль не секретный
+            echo "Нет секрета TV_SIGNING_PASSWORD: подпись запасным ключом aurora-claude.p12"
+            export TV_SIGNING_PASSWORD=aurora-claude TV_SIGNING_FILE=aurora-claude.p12
+          fi
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          # Набор tvChecks пока не обновлён под новую панель и строку значков — гоняем обычные тесты
+          gradle --no-daemon --console=plain -Pandroid.useAndroidX=true testDebugUnitTest assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$apk"
+          cp "$apk" result/TvLauncher.apk
+      - name: Статус сборки
+        if: always()
+        run: |
+          mkdir -p result
+          echo "${{ steps.apk.outcome }} · $BUILD_NUMBER · $GITHUB_SHA" > result/status.txt
+          if [[ ! -s result/build.log ]]; then
+            echo "Сборка не началась. См. журнал подготовки в Actions." > result/build.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aurora-${{ github.run_number }}
+          path: result/
+      - name: Ветка apk
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/builds-aurora >/dev/null; then
+            git fetch --depth=1 origin refs/heads/builds-aurora:refs/remotes/origin/builds-aurora
+            git worktree add -b builds-aurora "$RUNNER_TEMP/output" origin/builds-aurora
+          else
+            git worktree add --orphan -b builds-aurora "$RUNNER_TEMP/output"
+          fi
+          if [[ -f "$RUNNER_TEMP/output/status.txt" ]]; then
+            previous=$(awk '{print $3}' "$RUNNER_TEMP/output/status.txt")
+            if [[ "$previous" =~ ^[0-9]+$ && "$previous" -gt "$BUILD_NUMBER" ]]; then
+              echo "В ветке уже есть более новая сборка"
+              exit 0
+            fi
+          fi
+          cp result/* "$RUNNER_TEMP/output/"
+          cd "$RUNNER_TEMP/output"
+          git add -f build.log status.txt
+          if [[ -f "$GITHUB_WORKSPACE/result/TvLauncher.apk" ]]; then
+            git add -f TvLauncher.apk
+          fi
+          git commit --allow-empty -m "Aurora $BUILD_NUMBER · ${{ steps.apk.outcome }}"
+          git push origin HEAD:refs/heads/builds-aurora

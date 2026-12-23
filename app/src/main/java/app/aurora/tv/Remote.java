@@ -1,0 +1,127 @@
+package app.aurora.tv;
+
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.*;
+
+final class Remote implements Closeable {
+    interface Commands {
+        boolean send(String key);
+    }
+
+    private static final List<String> KEYS =
+            Arrays.asList(
+                    "up", "down", "left", "right", "ok", "menu", "home", "apps", "back", "youtube",
+                    "usb", "xbox");
+    private final String code =
+            String.format(Locale.ROOT, "%08d", new SecureRandom().nextInt(100_000_000));
+    private final Commands commands;
+    private final byte[] page;
+    private final ServerSocket server;
+    private final String host;
+    private int errors;
+    private long blockedUntil;
+    private volatile Socket current;
+
+    Remote(InetAddress address, int port, byte[] page, Commands commands) throws IOException {
+        this.page = page;
+        this.commands = commands;
+        server = new ServerSocket(port, 4, address);
+        host = address.getHostAddress() + ":" + server.getLocalPort();
+    }
+
+    String connection() {
+        return "http://" + host + "   ·   " + code;
+    }
+
+    void serve() {
+        while (!server.isClosed()) {
+            try (Socket client = server.accept()) {
+                current = client;
+                if (server.isClosed()) break;
+                client.setSoTimeout(1800);
+                handle(client.getInputStream(), client.getOutputStream());
+            } catch (IOException ignored) {
+                // A disconnected or slow client must not stop other requests.
+            } finally {
+                current = null;
+            }
+        }
+    }
+
+    private void handle(InputStream input, OutputStream output) throws IOException {
+        int n = 0;
+        long start = System.nanoTime();
+        byte[] header = new byte[4096];
+        do {
+            int value = input.read();
+            if (value < 0 || n >= header.length || System.nanoTime() - start > 3_000_000_000L)
+                return;
+            header[n++] = (byte) value;
+        } while (n < 4
+                || header[n - 4] != 13
+                || header[n - 3] != 10
+                || header[n - 2] != 13
+                || header[n - 1] != 10);
+        String[] lines = new String(header, 0, n, StandardCharsets.US_ASCII).split("\r\n");
+        if (lines.length == 0) return;
+        Map<String, String> headers = new HashMap<>();
+        for (int i = 1; i < lines.length; i++) {
+            int colon = lines[i].indexOf(':');
+            if (colon <= 0) return;
+            headers.put(
+                    lines[i].substring(0, colon).toLowerCase(Locale.ROOT),
+                    lines[i].substring(colon + 1).trim());
+        }
+        int status = 404;
+        byte[] body = new byte[0];
+        if (!host.equals(headers.get("host"))) status = 403;
+        else if (lines[0].equals("GET / HTTP/1.1")) {
+            status = 200;
+            body = page;
+        } else if (lines[0].matches("POST /key/[a-z]+ HTTP/1\\.1")) {
+            String key = lines[0].substring(10, lines[0].lastIndexOf(' '));
+            status = authorize(headers, key);
+        }
+        String response =
+                "HTTP/1.1 "
+                        + status
+                        + " Result\r\n"
+                        + "Content-Type: text/html; charset=utf-8\r\n"
+                        + "Cache-Control: no-store\r\n"
+                        + "X-Frame-Options: DENY\r\n"
+                        + "Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline';"
+                        + " script-src 'unsafe-inline'; frame-ancestors 'none'\r\n"
+                        + "Connection: close\r\n"
+                        + "Content-Length: "
+                        + body.length
+                        + "\r\n\r\n";
+        output.write(response.getBytes(StandardCharsets.US_ASCII));
+        output.write(body);
+        output.flush();
+    }
+
+    private int authorize(Map<String, String> headers, String key) {
+        if (!("http://" + host).equals(headers.get("origin")) || !KEYS.contains(key)) return 403;
+        long now = System.nanoTime();
+        if (blockedUntil != 0 && now < blockedUntil) return 429;
+        if (!code.equals(headers.get("x-aurora"))) {
+            if (++errors >= 5) {
+                blockedUntil = now + 60_000_000_000L;
+                errors = 0;
+            }
+            return 403;
+        }
+        errors = 0;
+        return commands.send(key) ? 200 : 409;
+    }
+
+    @Override
+    public void close() throws IOException {
+        server.close();
+        Socket socket = current;
+        if (socket != null) socket.close();
+    }
+}

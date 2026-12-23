@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+def password = providers.environmentVariable("TV_SIGNING_PASSWORD").orNull
+
+android {
+    namespace 'app.aurora.tv'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.aurora.tv'
+        minSdk 24
+        targetSdk 34
+        versionCode providers.environmentVariable("BUILD_NUMBER")
+                .getOrElse(rootProject.file("version-code.txt").text.trim()).toInteger()
+        versionName "1.0.${versionCode}"
+    }
+
+    signingConfigs {
+        if (password) {
+            release {
+                // Основной ключ ChatGPT-версии; без его пароля — запасной ключ aurora-claude.p12
+                storeFile rootProject.file(providers.environmentVariable("TV_SIGNING_FILE").getOrElse("aurora.p12"))
+                storeType "PKCS12"
+                storePassword password
+                keyAlias "aurora"
+                keyPassword password
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (password) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // The Android 12 UI harness is optional and isolated from the APK.
+    if (providers.gradleProperty("tvChecks").isPresent()) {
+        testOptions.unitTests.includeAndroidResources = true
+        testOptions.unitTests.all {
+            maxHeapSize = "1536m"
+            testLogging.events "passed", "failed"
+        }
+        sourceSets.testDebug.java.srcDir("src/tvChecks/java")
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    if (providers.gradleProperty("tvChecks").isPresent()) {
+        testDebugImplementation 'org.robolectric:robolectric:4.14.1'
+    }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Аврора · Пульт</title>
+<style>
+*{box-sizing:border-box}
+html{min-height:100%;background:radial-gradient(ellipse at 70% 8%,#222b34,transparent 58%),#040608;color-scheme:dark}
+body{margin:0 auto;width:min(92vw,400px);color:#f3f6fa;text-align:center;font:16px system-ui}
+h1{font-size:16px;font-weight:500;letter-spacing:7px;margin:6vh 0}
+input::placeholder{color:#bccded}
+button[data-key=up],button[data-key=down],button[data-key=right],button[data-key=left]{font-size:27px}
+input,button{font:inherit;color:inherit;border:1px solid #ffffff21;border-top-color:#ffffff38;background:linear-gradient(150deg,#ffffff1e,#ffffff07);border-radius:20px;padding:10px;touch-action:manipulation}
+input{width:100%;height:54px;text-align:center;letter-spacing:3px;background:#0003}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}
+button{height:68px;transition:transform .14s}button:active{transform:scale(.94)}
+button:active,#ok{background:linear-gradient(145deg,#fff,#c8d1db);color:#101519;box-shadow:0 6px 26px #dceeff15}
+button:nth-child(n+10){margin-top:14px;font-size:15px}
+#state{min-height:44px;color:#bac4ce;font-size:14px}
+</style>
+<h1>AURORA</h1>
+<input id="code" aria-label="Код с экрана ТВ" placeholder="Код с экрана ТВ" type="password" maxlength="8" inputmode="numeric" autocomplete="off">
+<main>
+<button data-key="home">Домой</button><button data-key="up">↑</button><button data-key="menu">Меню</button>
+<button data-key="left">←</button><button id="ok" data-key="ok">OK</button><button data-key="right">→</button>
+<button data-key="back">Назад</button><button data-key="down">↓</button><button data-key="apps">Все</button>
+<button data-key="youtube">YouTube</button><button data-key="xbox">Xbox</button><button data-key="usb">Флешка</button>
+</main><p id="state">Пульт управляет главным экраном</p>
+<script>
+const statusLine=document.querySelector('#state'),pin=document.querySelector('#code')
+document.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+ if(!/^\d{8}$/.test(pin.value)){statusLine.textContent='Введите 8 цифр с телевизора';return}
+ try{
+  const result=await fetch('/key/'+button.dataset.key,{method:'POST',headers:{'X-Aurora':pin.value}})
+  statusLine.textContent=({200:'Команда отправлена',403:'Проверьте код',409:'Сначала откройте Аврору',429:'Повторите через минуту'})[result.status]||'Команда недоступна'
+ }catch(e){statusLine.textContent='Проверьте подключение к ТВ'}
+})
+</script></html>
