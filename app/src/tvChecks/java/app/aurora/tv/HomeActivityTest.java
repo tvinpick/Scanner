@@ -835,14 +835,14 @@ public class HomeActivityTest {
         assertNull(screen.photo);
         assertEquals("16,8,1.2,0.8,1", prefs().getString("lay_clock", ""));
         openGallery();
-        for (int id = 0; id < 4; id++) {
+        for (int id = 20; id < 24; id++) {
             press(22);
             awaitScene();
             assertEquals(id, screen.gallery.scene().id);
             assertNull(screen.gallery.scene().front);
         }
         press(23);
-        assertEquals(3, prefs().getInt("theme", -1));
+        assertEquals(23, prefs().getInt("theme", -1));
     }
 
     @Test

@@ -246,7 +246,7 @@ final class LiveScene {
         }
         cx = new float[6]; cy = new float[6]; cs = new float[6]; cv = new float[6];
         for (int i = 0; i < 6; i++) {
-            cx[i] = rand() * W; cy[i] = 30 + rand() * 200; cs[i] = .6f + rand() * .8f; cv[i] = 6 + rand() * 10;
+            cx[i] = rand() * W; cy[i] = 20 + rand() * 60; cs[i] = .5f + rand() * .45f; cv[i] = 6 + rand() * 10;
         }
         points(7);
         for (int i = 0; i < 7; i++) {
@@ -612,10 +612,10 @@ final class LiveScene {
             for (int row = 0; row < 7; row++)
                 for (int col = 0; col < 5; col++) {
                     boolean on = g.charAt(row * 5 + col) == '1';
-                    float a = on ? .75f + .25f * (float) Math.sin(t * 3 + x * .1f + row) : .07f;
+                    float a = on ? .75f + .25f * (float) Math.sin(t * 3 + x * .1f + row) : .045f;
                     p.setColor(Color.argb((int) (255 * a), 126, 249, 255));
-                    if (on) p.setShadowLayer(6, 0, 0, 0xcc7ef9ff);
-                    c.drawCircle(x + col * 12 + 5, row * 14 + 7, on ? 4.2f : 2.6f, p);
+                    if (on) p.setShadowLayer(4, 0, 0, 0x997ef9ff);
+                    c.drawCircle(x + col * 12 + 5, row * 14 + 7, on ? 4.2f : 2.2f, p);
                     p.clearShadowLayer();
                 }
             x += ch == ':' ? 44 : 70;
@@ -708,12 +708,22 @@ final class LiveScene {
     }
 
     /** Часы, которые двигаются сами и требуют перерисовки каждый кадр. */
+    /** Насколько притемнять живой фон под текстом: детской нужно светлое небо. */
+    int shade() {
+        return "kids".equals(kind) ? 90 : 255;
+    }
+
     static boolean animated(String style) {
         return "dot".equals(style) || "eq".equals(style) || "kids".equals(style) || "water".equals(style);
     }
 
     /** Рисует строку часов шрифтом темы с отделкой: гравировка, хром, стекло. */
     static void styled(Canvas c, String style, String text, Paint p, float x, float y, float size) {
+        if (!"granite".equals(style) && !"metal".equals(style) && !"glass".equals(style) && !"forest".equals(style)) {
+            c.drawText(text, x, y, p);
+            return;
+        }
+        p.clearShadowLayer();
         switch (style) {
             case "granite":
                 p.setColor(0xd9000000);

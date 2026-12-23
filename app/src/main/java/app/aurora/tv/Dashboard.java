@@ -672,7 +672,9 @@ final class Dashboard extends ViewGroup implements Choreographer.FrameCallback {
         }
         if (custom) c.drawColor(0x73000000);
         p.setShader(shade);
+        if (!custom && liveScene != null) p.setAlpha(liveScene.shade());
         c.drawRect(FULL, p);
+        p.setAlpha(255);
         if (glow != null && !isEditing()) {
             p.setShader(glow);
             c.drawRect(FULL, p);
