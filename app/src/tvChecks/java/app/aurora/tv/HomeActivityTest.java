@@ -813,18 +813,25 @@ public class HomeActivityTest {
         }
         assertEquals("newyear", ThemeGallery.live(screen.gallery.scene().id));
         capture("NewYear");
-        for (int i = 0; i < 9; i++) {
-            press(21);
-            awaitScene();
-        }
+        press(21);
+        awaitScene();
+        assertEquals(55, screen.gallery.scene().id);
         capture("Beach");
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 7; i++) {
             press(21);
             awaitScene();
         }
+        assertEquals(48, screen.gallery.scene().id);
         capture("Spiral");
+        for (int i = 0; i < 13; i++) {
+            press(21);
+            awaitScene();
+        }
+        assertNotNull(screen.gallery.scene().front);
+        capture("FrameGraphite");
         press(23);
-        assertEquals(ThemeGallery.FIRST_LIVE + 22, prefs().getInt("theme", -1));
+        assertEquals(35, prefs().getInt("theme", -1));
+        capture("FrameGraphiteHome");
     }
 
     @Test
