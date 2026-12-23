@@ -128,7 +128,7 @@ final class ControlBar extends View {
         c.drawText(connection, 830, 355, p);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTextSize(14);
-        float pitch = Math.min(120, 700f / (ITEMS.length - 1)), half = pitch / 2 - 4;
+        float pitch = Math.min(120, (718f + 8) / ITEMS.length), half = pitch / 2 - 4;
         float x0 = 480 - pitch * (ITEMS.length - 1) / 2;
         p.setTextSize(pitch < 100 ? 13 : 14);
         for (int i = 0; i < ITEMS.length; i++) {
