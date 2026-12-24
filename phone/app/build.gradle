@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.tvinpick.phoneinfo'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.tvinpick.phoneinfo'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '1')
+        versionName '1.0.' + (System.getenv('BUILD_NUMBER') ?: '1')
+    }
+    signingConfigs {
+        release {
+            // Ключ лежит в секретах GitHub, workflow кладёт его в файл на время сборки
+            storeFile file(System.getenv('PHONE_KEYSTORE') ?: 'release.p12')
+            storePassword System.getenv('PHONE_KEYSTORE_PASSWORD')
+            keyAlias 'phoneinfo'
+            keyPassword System.getenv('PHONE_KEYSTORE_PASSWORD')
+            storeType 'pkcs12'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    lint { checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }
