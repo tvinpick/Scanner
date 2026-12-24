@@ -5,9 +5,15 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 
 import org.json.JSONObject;
 
@@ -16,15 +22,25 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+
+import javax.net.SocketFactory;
 
 /** Обмен заметками с телевизором: найти Аврору в домашней сети, слить изменения, отправить. */
 final class Sync {
@@ -83,16 +99,46 @@ final class Sync {
         }
     }
 
+    /** Wi-Fi телефона, даже если интернет идёт через мобильную сеть или VPN. */
+    private static Network wifi(Context c) {
+        ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            if (caps != null
+                    && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return n;
+        }
+        return null;
+    }
+
+    /** Адрес телефона в домашней сети, например 192.168.178.20, или null. */
+    private static String own(Context c, Network net) {
+        LinkProperties link = c.getSystemService(ConnectivityManager.class).getLinkProperties(net);
+        if (link != null)
+            for (LinkAddress a : link.getLinkAddresses())
+                if (a.getAddress() instanceof Inet4Address) return a.getAddress().getHostAddress();
+        return null;
+    }
+
     /** Адрес телевизора, который ответил на запрос, вместе с ответом: {адрес, ответ} или null. */
-    private static String[] reach(Context c, String key, String path) {
+    private static String[] reach(Context c, Network net, String key, String path, boolean search) {
         SharedPreferences p = prefs(c);
         String host = p.getString("host", "");
-        String answer = host.isEmpty() ? null : post(host, key, path, "");
+        String answer = host.isEmpty() ? null : post(net, host, key, path, "");
         if (answer == null) {
             String found = discover(c);
             if (found != null) {
                 host = found;
-                answer = post(host, key, path, "");
+                answer = post(net, host, key, path, "");
+            }
+        }
+        // Роутер может не пропускать поиск по имени. Перебор адресов — только при открытом приложении
+        String own = answer == null && search ? own(c, net) : null;
+        if (own != null) {
+            for (String one : scan(net.getSocketFactory(), own.substring(0, own.lastIndexOf('.') + 1), 8424)) {
+                host = one;
+                answer = post(net, host, key, path, "");
+                if (answer != null) break;
             }
         }
         if (answer == null) return null;
@@ -100,8 +146,33 @@ final class Sync {
         return new String[] {host, answer};
     }
 
+    /** Адреса вида prefix1…prefix254, у которых открыт порт. Около трёх секунд. */
+    static List<String> scan(SocketFactory sockets, String prefix, int port) {
+        List<String> open = Collections.synchronizedList(new ArrayList<>());
+        ExecutorService pool = Executors.newFixedThreadPool(40);
+        for (int i = 1; i < 255; i++) {
+            String host = prefix + i;
+            pool.execute(
+                    () -> {
+                        try (Socket s = sockets.createSocket()) {
+                            s.connect(new InetSocketAddress(host, port), 500);
+                            open.add(host);
+                        } catch (IOException | RuntimeException closed) {
+                            // по этому адресу Авроры нет
+                        }
+                    });
+        }
+        pool.shutdown();
+        try {
+            pool.awaitTermination(8, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            pool.shutdownNow();
+        }
+        return new ArrayList<>(open);
+    }
+
     /** Вызывать не из главного потока. true — всё совпадает с телевизором. */
-    static boolean run(Context c) {
+    static boolean run(Context c, boolean search) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(c);
             // Второй проход нужен, если заметку добавили, пока шёл первый
@@ -114,9 +185,18 @@ final class Sync {
                     status(c, "Введите код с телевизора");
                     return true; // без кода повторять бесполезно
                 }
-                String[] tv = reach(c, key, "/planner/get");
-                if (tv == null) {
+                Network net = wifi(c);
+                if (net == null) {
                     status(c, "Ждёт домашнего Wi-Fi с телевизором");
+                    return false;
+                }
+                String[] tv = reach(c, net, key, "/planner/get", search);
+                if (tv == null) {
+                    status(c, "Телевизор не отвечает. Проверьте «Пульт» в меню Авроры");
+                    return false;
+                }
+                if (tv[1].equals("429")) {
+                    status(c, "Слишком много неверных кодов. Подождите минуту");
                     return false;
                 }
                 if (tv[1].equals("403")) {
@@ -131,13 +211,13 @@ final class Sync {
                     }
                     JSONObject merged =
                             Merge.merge(new JSONObject(base), new JSONObject(before), new JSONObject(tv[1]));
-                    if (!"200".equals(post(tv[0], key, "/planner/set", merged.toString()))) {
+                    if (!"200".equals(post(net, tv[0], key, "/planner/set", merged.toString()))) {
                         status(c, "Телевизор не сохранил изменения");
                         return false;
                     }
                     // телевизор убирает прошедшее и дописывает номера: берём его итог как общий
-                    String saved = get(tv[0], key);
-                    JSONObject result = saved == null || saved.equals("403") ? merged : new JSONObject(saved);
+                    String saved = get(net, tv[0], key);
+                    JSONObject result = saved == null || !saved.startsWith("{") ? merged : new JSONObject(saved);
                     synchronized (STATE) {
                         if (!key.equals(p.getString("key", ""))) continue;
                         String now = p.getString("local", EMPTY);
@@ -172,11 +252,13 @@ final class Sync {
             if (!key.matches("\\d{8}")) return "Сначала введите код с телевизора";
             String copy = p.getString("settings", "");
             if (restore && copy.isEmpty()) return "Копии ещё нет";
-            String[] tv = reach(c, key, "/settings/get");
+            Network net = wifi(c);
+            String[] tv = net == null ? null : reach(c, net, key, "/settings/get", true);
             if (tv == null) return "Телевизор не найден. Нужна домашняя сеть и свежая Аврора";
             if (tv[1].equals("403")) return "Телевизор не принял код";
+            if (tv[1].equals("429")) return "Слишком много неверных кодов. Подождите минуту";
             if (restore)
-                return "200".equals(post(tv[0], key, "/settings/set", copy))
+                return "200".equals(post(net, tv[0], key, "/settings/set", copy))
                         ? "Настройки возвращены на телевизор"
                         : "Телевизор не принял копию";
             if (!tv[1].startsWith("{\"")) return "Обновите Аврору на телевизоре";
@@ -185,16 +267,16 @@ final class Sync {
         }
     }
 
-    private static String get(String host, String key) {
-        String r = post(host, key, "/planner/get", "");
+    private static String get(Network net, String host, String key) {
+        String r = post(net, host, key, "/planner/get", "");
         return r == null || r.equals("403") || r.startsWith("{") ? r : null;
     }
 
-    /** Ответ: тело JSON, код "200"/"403" или null, если телевизор недоступен. */
-    private static String post(String host, String key, String path, String body) {
+    /** Ответ: тело JSON, код "200"/"403"/"429" или null, если телевизор недоступен. */
+    private static String post(Network net, String host, String key, String path, String body) {
         HttpURLConnection http = null;
         try {
-            http = (HttpURLConnection) new URL("http://" + host + ":8424" + path).openConnection();
+            http = (HttpURLConnection) net.openConnection(new URL("http://" + host + ":8424" + path));
             http.setConnectTimeout(2500);
             http.setReadTimeout(4000);
             http.setRequestMethod("POST");
@@ -207,7 +289,7 @@ final class Sync {
                 out.write(data);
             }
             int code = http.getResponseCode();
-            if (code == 403) return "403";
+            if (code == 403 || code == 429) return String.valueOf(code);
             if (code != 200) return null;
             try (InputStream in = http.getInputStream(); ByteArrayOutputStream buf = new ByteArrayOutputStream()) {
                 byte[] b = new byte[4096];
@@ -246,7 +328,11 @@ final class Sync {
                                     @Override
                                     public void onServiceResolved(NsdServiceInfo s) {
                                         InetAddress a = s.getHost();
-                                        if (a != null && found.compareAndSet(null, a.getHostAddress())) done.countDown();
+                                        // Аврора слушает только IPv4, а система иногда отдаёт IPv6
+                                        if (Build.VERSION.SDK_INT >= 34)
+                                            for (InetAddress one : s.getHostAddresses())
+                                                if (one instanceof Inet4Address) a = one;
+                                        if (a instanceof Inet4Address && found.compareAndSet(null, a.getHostAddress())) done.countDown();
                                     }
                                 });
                     }

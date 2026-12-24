@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
         refresh();
         new Thread(
                         () -> {
-                            boolean ok = Sync.run(getApplicationContext());
+                            boolean ok = Sync.run(getApplicationContext(), true);
                             if (!ok) Sync.schedule(getApplicationContext(), false);
                             ui.post(this::refresh);
                         })

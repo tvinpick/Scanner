@@ -108,7 +108,9 @@ public final class AssistService extends Service {
             listening = true;
             network.registerDefaultNetworkCallback(changes);
             bindRemote();
-        } else if (!remote && listening) {
+        } else if (remote) {
+            bindRemote(); // живой сервер не тронет, а упавший поднимет
+        } else if (listening) {
             stopRemote();
         }
         if (catalog.prefs.getBoolean("reminders", false)) {

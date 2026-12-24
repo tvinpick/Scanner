@@ -9,7 +9,7 @@ public final class SyncJob extends JobService {
     public boolean onStartJob(JobParameters params) {
         new Thread(
                         () -> {
-                            boolean done = Sync.run(getApplicationContext());
+                            boolean done = Sync.run(getApplicationContext(), false);
                             jobFinished(params, false);
                             if (!done) Sync.schedule(getApplicationContext(), true);
                         })
