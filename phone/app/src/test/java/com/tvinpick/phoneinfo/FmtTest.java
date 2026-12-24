@@ -28,6 +28,11 @@ public class FmtTest {
         assertEquals("не поддерживается", 0, Fmt.realCapacity(Long.MIN_VALUE, 50, 5000));
     }
 
+    @Test public void hdr() {
+        assertEquals("Dolby Vision, HDR10, HDR10+, тип 9", Fmt.hdr(new int[]{1, 2, 4, 9}));
+        assertEquals("нет", Fmt.hdr(new int[0]));
+    }
+
     @Test public void vulkan() { assertEquals("1.1.0", Fmt.vulkan(4198400)); }
 
     @Test public void fileNameIsSafe() {

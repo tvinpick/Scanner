@@ -58,6 +58,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_6_pro
           disable-animations: true
           working-directory: phone
           script: python3 ci/check.py out/PhoneInfo.apk > out/check.log 2>&1 || { cat out/check.log; exit 1; }

@@ -56,6 +56,28 @@ final class Fmt {
 
     static String vulkan(int v) { return (v >> 22 & 0x7f) + "." + (v >> 12 & 0x3ff) + "." + (v & 0xfff); }
 
+    static String hdr(int[] types) {
+        String[] names = {"", "Dolby Vision", "HDR10", "HLG", "HDR10+"};
+        StringBuilder s = new StringBuilder();
+        for (int t : types) s.append(s.length() > 0 ? ", " : "").append(t > 0 && t < names.length ? names[t] : "тип " + t);
+        return s.length() > 0 ? s.toString() : "нет";
+    }
+
+    static String audioDevice(int type) {
+        switch (type) {
+            case 1: return "разговорный динамик";
+            case 2: return "динамик";
+            case 3: return "проводная гарнитура";
+            case 4: return "проводные наушники";
+            case 7: return "Bluetooth для звонков";
+            case 8: return "Bluetooth для музыки";
+            case 15: return "микрофон";
+            case 18: return "звук звонка";
+            case 22: return "USB-гарнитура";
+            default: return "тип " + type;
+        }
+    }
+
     static String chip(String soc) {
         switch (soc) {
             case "SM8350": return "Snapdragon 888";

@@ -35,7 +35,7 @@ assert txt, f"Файла нет в Download: {name}"
 report = adb("shell", "cat", "/sdcard/Download/" + txt[0])
 open("out/report.txt", "w").write(report)
 assert "=== Конец отчёта ===" in report and report.count("\n=== ") == 22, report.count("\n=== ")
-adb("shell", "input", "swipe", "600", "2000", "600", "900", "600"); time.sleep(1)
+adb("shell", "input", "swipe", "600", "1900", "600", "500", "600"); time.sleep(2)
 tap("Батарея и нагрев"); shot("3_section")
 tap("Отправить"); time.sleep(2); shot("4_share")
 adb("shell", "input", "keyevent", "BACK"); time.sleep(1)

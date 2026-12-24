@@ -190,7 +190,8 @@ class Diagnostics {
         long[] f = new long[Runtime.getRuntime().availableProcessors()];
         for (int i = 0; i < f.length; i++) {
             try {
-                f[i] = Long.parseLong(readFile("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq"));
+                long khz = Long.parseLong(readFile("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq"));
+                if (khz >= 100_000) f[i] = khz; // меньше 100 МГц — заглушка, а не частота
             } catch (NumberFormatException ignored) { }
         }
         return f;
@@ -334,7 +335,8 @@ class Diagnostics {
         kv("Чип", soc());
         long[] max = maxFreqs();
         kv("Ядер", max.length);
-        kv("Группы ядер", Fmt.clusters(max));
+        String groups = Fmt.clusters(max);
+        kv("Группы ядер", groups.isEmpty() ? "телефон не сообщает" : groups);
         for (int i = 0; i < max.length; i++) {
             String base = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/";
             kv("Ядро " + i + ", кГц (мин / макс / сейчас)", readFile(base + "cpuinfo_min_freq") + " / "
@@ -453,7 +455,7 @@ class Diagnostics {
             kv("Режим " + m.getModeId(), m.getPhysicalWidth() + "x" + m.getPhysicalHeight() + " @" + m.getRefreshRate());
         }
         if (d.getHdrCapabilities() != null) {
-            kv("HDR типы", Arrays.toString(d.getHdrCapabilities().getSupportedHdrTypes()));
+            kv("HDR", Fmt.hdr(d.getHdrCapabilities().getSupportedHdrTypes()));
         }
 
         Configuration c = ctx.getResources().getConfiguration();
@@ -579,7 +581,7 @@ class Diagnostics {
         kv("Частота вывода, Гц", am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE));
         kv("Кадров в буфере", am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER));
         for (AudioDeviceInfo dev : am.getDevices(AudioManager.GET_DEVICES_ALL)) {
-            line("- " + (dev.isSink() ? "выход" : "вход") + ": тип " + dev.getType() + ", " + dev.getProductName());
+            line("- " + (dev.isSink() ? "выход" : "вход") + ": " + Fmt.audioDevice(dev.getType()) + ", " + dev.getProductName());
         }
         Vibrator vib = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
         kv("Вибромотор", vib != null && vib.hasVibrator());
