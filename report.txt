@@ -1,0 +1,1270 @@
+ИНФО ТЕЛЕФОНА
+Google sdk_gphone64_x86_64
+Android 14
+
+=== Коротко ===
+Процессор: ranchu (Ядер: 2)
+Память: 4 ГБ (Свободно 2.61 ГБ)
+Накопитель: 8 ГБ (Свободно 5 ГБ)
+Батарея: 100% (25.0 °C, заряжается)
+Экран: 5.3″, 60 Гц (1220 × 2712)
+Камера: 3 Мп (Фронтальной нет)
+
+=== Общее ===
+Дата отчёта: 2026-12-24 20:25:26 +0000
+Версия программы: 1.0.2
+Телефон работает без перезагрузки: 0 д 0 ч 0 мин
+Часовой пояс: Etc/UTC
+Язык: en_US
+24-часовой формат: нет
+
+=== Модель и Android ===
+Производитель (MANUFACTURER): Google
+Бренд (BRAND): google
+Модель (MODEL): sdk_gphone64_x86_64
+Устройство (DEVICE): emu64xa
+Продукт (PRODUCT): sdk_gphone64_x86_64
+Плата (BOARD): goldfish_x86_64
+Железо (HARDWARE): ranchu
+Загрузчик (BOOTLOADER): unknown
+Радио (baseband): 1.0.0.0
+Android версия: 14
+API уровень (SDK_INT): 34
+Кодовое имя: REL
+Инкремент сборки: 12077443
+Патч безопасности: 2023-09-05
+Базовая ОС: 
+Сборка (DISPLAY): sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys
+ID сборки: UE1A.230829.050
+Тип / теги: userdebug / dev-keys
+Дата сборки: 2024-07-11 18:22
+Отпечаток (FINGERPRINT): google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys
+Хост / пользователь сборки: r-d3d21742fc70d910-jcvw / android-build
+Чип (SOC): AOSP ranchu
+Артикул (SKU): unknown
+Класс производительности Android: 0
+Поддерживаемые ABI: [x86_64, arm64-v8a]
+32-бит ABI: []
+64-бит ABI: [x86_64, arm64-v8a]
+Ядро Linux: нет доступа
+
+=== Процессор ===
+Чип: ranchu
+Ядер: 2
+Группы ядер: телефон не сообщает
+Ядро 0, кГц (мин / макс / сейчас): 1 / 2 / 1
+Ядро 1, кГц (мин / макс / сейчас): 1 / 2 / 1
+Архитектура: x86_64
+[/proc/cpuinfo]
+processor	: 0
+vendor_id	: AuthenticAMD
+cpu family	: 6
+model		: 6
+model name	: Android virtual processor
+stepping	: 3
+microcode	: 0x1000065
+cpu MHz		: 0.001
+cache size	: 512 KB
+physical id	: 0
+siblings	: 2
+core id		: 0
+cpu cores	: 2
+apicid		: 0
+initial apicid	: 0
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 28
+wp		: yes
+flags		: fpu de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx lm nopl cpuid tsc_known_freq pni pclmulqdq ssse3 cx16 sse4_1 sse4_2 x2apic popcnt aes xsave avx f16c hypervisor lahf_lm cmp_legacy abm 3dnowprefetch vmmcall
+bugs		: fxsave_leak sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass
+bogomips	: 5192.25
+TLB size	: 1024 4K pages
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 40 bits physical, 48 bits virtual
+power management:
+
+processor	: 1
+vendor_id	: AuthenticAMD
+cpu family	: 6
+model		: 6
+model name	: Android virtual processor
+stepping	: 3
+microcode	: 0x1000065
+cpu MHz		: 0.001
+cache size	: 512 KB
+physical id	: 0
+siblings	: 2
+core id		: 1
+cpu cores	: 2
+apicid		: 1
+initial apicid	: 1
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 28
+wp		: yes
+flags		: fpu de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx lm nopl cpuid tsc_known_freq pni pclmulqdq ssse3 cx16 sse4_1 sse4_2 x2apic popcnt aes xsave avx f16c hypervisor lahf_lm cmp_legacy abm 3dnowprefetch vmmcall
+bugs		: fxsave_leak sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass
+bogomips	: 5192.25
+TLB size	: 1024 4K pages
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 40 bits physical, 48 bits virtual
+power management:
+
+=== Память ===
+Всего RAM: 3.83 ГБ
+Свободно RAM: 2.56 ГБ
+Порог нехватки: 216.0 МБ
+Мало памяти сейчас: нет
+Low-RAM устройство: нет
+Лимит кучи приложения (memoryClass), МБ: 192
+Лимит largeHeap, МБ: 576
+Java куча max / выделено / свободно: 192.0 МБ / 192.0 МБ / 188.9 МБ
+--- /proc/meminfo ---
+MemTotal:        4016524 kB
+MemFree:          244124 kB
+MemAvailable:    2314704 kB
+Buffers:           24168 kB
+Cached:          2445248 kB
+SwapCached:            0 kB
+Active:          2004848 kB
+Inactive:        1378720 kB
+Active(anon):     933124 kB
+Inactive(anon):     1360 kB
+Active(file):    1071724 kB
+Inactive(file):  1377360 kB
+Unevictable:       10392 kB
+Mlocked:           10392 kB
+SwapTotal:       3012388 kB
+SwapFree:        3012388 kB
+Dirty:             58984 kB
+Writeback:             0 kB
+AnonPages:        924700 kB
+Mapped:          1023960 kB
+Shmem:             10828 kB
+KReclaimable:      64064 kB
+Slab:             163232 kB
+SReclaimable:      64064 kB
+SUnreclaim:        99168 kB
+KernelStack:       32852 kB
+PageTables:        74932 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     5020648 kB
+Committed_AS:   43758376 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:       59992 kB
+VmallocChunk:          0 kB
+Percpu:             2312 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+CmaTotal:              0 kB
+CmaFree:               0 kB
+DirectMap4k:       51032 kB
+DirectMap2M:     4143104 kB
+
+=== Накопитель ===
+Накопитель: 8 ГБ, свободно 5 ГБ
+Внутренняя (data): всего 5.80 ГБ, свободно 5.10 ГБ
+Система (system): всего 834.3 МБ, свободно 48.0 МБ
+Общая память (/storage/emulated/0): всего 5.80 ГБ, свободно 5.10 ГБ
+Состояние общей памяти: mounted
+Общая память эмулирована: да
+Общая память съёмная: нет
+Томов для приложений (вкл. SD-карту): 1
+  Том /storage/emulated/0/Android/data/com.tvinpick.phoneinfo/files: всего 5.80 ГБ, свободно 5.10 ГБ
+
+=== Батарея и нагрев ===
+Заряд: 100%
+Состояние: заряжается
+Питание: сеть
+Здоровье по данным системы: хорошее
+Температура: 25.0 °C
+Напряжение: 5000 мВ
+Технология: Li-ion
+Ёмкость по паспорту: 1000 мАч
+Остаток заряда: 10 мАч
+Реальная ёмкость (примерно): нельзя оценить
+Циклов зарядки: 10
+Ток сейчас (как отдаёт датчик): 900000
+Энергосбережение: выключено
+Перегрев: нет
+
+=== Экран ===
+Разрешение (физическое), px: 1220 x 2712
+Доступно приложению, px: 1220 x 2640
+Размер в dp: 407 x 904
+densityDpi: 480 (xxhdpi)
+density (коэф. dp→px): 3.0
+scaledDensity (шрифты): 3.0
+Реальные xdpi / ydpi: 560.0 / 560.0
+Физический размер (по xdpi/ydpi), мм: 55 x 123, диагональ 5.31"
+Частота обновления, Гц: 60.000004
+Широкий цветовой охват: нет
+Имя дисплея: Built-in Screen
+Поворот: 0°
+Режим 1: 1440x3120 @60.000004
+HDR: нет
+screenWidthDp x screenHeightDp: 407 x 856
+smallestScreenWidthDp: 407
+Круглый экран: нет
+Класс размера экрана: normal
+Тип UI (uiMode): обычный
+Ночной режим: нет
+Масштаб шрифта: 1.0
+Ориентация: портретная
+Тачскрин: палец
+Строка состояния, px: 72
+Панель навигации, px: 72
+Яркость (0-255): 102
+Авто-яркость: нет
+Тайм-аут экрана, мс: 2147483647
+
+=== Камеры ===
+Камер открыто для приложений: 1
+Производитель может скрывать от приложений часть камер и полное разрешение матрицы.
+
+[Камера 1, основная]
+Матрица: 2.6 Мп
+Размер матрицы: 3.2 × 2.4 мм
+Диафрагма: f/2.8
+Фокусное расстояние, мм: 3.3
+Оптическая стабилизация: нет
+Вспышка: есть
+Размеры фото: [1856x1392, 1280x720, 160x120, 320x240, 640x480, 176x144, 1024x768]
+
+=== Графика ===
+OpenGL ES (заявлено): 3.0
+Vulkan: 1.3.0
+EGL: 1.0, Android
+GPU (GL_RENDERER): Android Emulator OpenGL ES Translator (Google SwiftShader)
+Производитель GPU: Google (Google Inc.)
+Версия GL: OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+Версия GLSL: OpenGL ES GLSL ES 3.00
+Макс. размер текстуры: 8192
+Макс. viewport: 8192 x 8192
+Расширения GL: GL_EXT_debug_marker GL_EXT_robustness GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+
+=== Датчики ===
+Всего датчиков: 18
+- Goldfish 3-axis Accelerometer [android.sensor.accelerometer, тип 1]
+    производитель The Android Open Source Project, диапазон 39.300102, точность 2.480159E-4, 3.0 мА, мин. задержка 10000 мкс
+- Goldfish 3-axis Gyroscope [android.sensor.gyroscope, тип 4]
+    производитель The Android Open Source Project, диапазон 16.46, точность 0.001, 3.0 мА, мин. задержка 10000 мкс
+- Goldfish 3-axis Magnetic field sensor [android.sensor.magnetic_field, тип 2]
+    производитель The Android Open Source Project, диапазон 2000.0, точность 0.5, 6.7 мА, мин. задержка 10000 мкс
+- Goldfish Orientation sensor [android.sensor.orientation, тип 3]
+    производитель The Android Open Source Project, диапазон 360.0, точность 1.0, 9.7 мА, мин. задержка 10000 мкс
+- Goldfish Ambient Temperature sensor [android.sensor.ambient_temperature, тип 13]
+    производитель The Android Open Source Project, диапазон 80.0, точность 1.0, 0.001 мА, мин. задержка 0 мкс
+- Goldfish Proximity sensor [android.sensor.proximity, тип 8]
+    производитель The Android Open Source Project, диапазон 1.0, точность 1.0, 20.0 мА, мин. задержка 0 мкс
+- Goldfish Light sensor [android.sensor.light, тип 5]
+    производитель The Android Open Source Project, диапазон 40000.0, точность 1.0, 20.0 мА, мин. задержка 0 мкс
+- Goldfish Pressure sensor [android.sensor.pressure, тип 6]
+    производитель The Android Open Source Project, диапазон 800.0, точность 1.0, 20.0 мА, мин. задержка 10000 мкс
+- Goldfish Humidity sensor [android.sensor.relative_humidity, тип 12]
+    производитель The Android Open Source Project, диапазон 100.0, точность 1.0, 20.0 мА, мин. задержка 0 мкс
+- Goldfish 3-axis Magnetic field sensor (uncalibrated) [android.sensor.magnetic_field_uncalibrated, тип 14]
+    производитель The Android Open Source Project, диапазон 2000.0, точность 0.5, 6.7 мА, мин. задержка 10000 мкс
+- Goldfish 3-axis Gyroscope (uncalibrated) [android.sensor.gyroscope_uncalibrated, тип 16]
+    производитель The Android Open Source Project, диапазон 16.46, точность 0.001, 3.0 мА, мин. задержка 10000 мкс
+- Goldfish 3-axis Accelerometer Uncalibrated [android.sensor.accelerometer_uncalibrated, тип 35]
+    производитель The Android Open Source Project, диапазон 39.300102, точность 2.480159E-4, 3.0 мА, мин. задержка 10000 мкс
+- Game Rotation Vector Sensor [android.sensor.game_rotation_vector, тип 15]
+    производитель AOSP, диапазон 1.0, точность 5.9604645E-8, 12.7 мА, мин. задержка 10000 мкс
+- GeoMag Rotation Vector Sensor [android.sensor.geomagnetic_rotation_vector, тип 20]
+    производитель AOSP, диапазон 1.0, точность 5.9604645E-8, 12.7 мА, мин. задержка 10000 мкс
+- Gravity Sensor [android.sensor.gravity, тип 9]
+    производитель AOSP, диапазон 19.6133, точность 2.480159E-4, 12.7 мА, мин. задержка 10000 мкс
+- Linear Acceleration Sensor [android.sensor.linear_acceleration, тип 10]
+    производитель AOSP, диапазон 19.6133, точность 2.480159E-4, 12.7 мА, мин. задержка 10000 мкс
+- Rotation Vector Sensor [android.sensor.rotation_vector, тип 11]
+    производитель AOSP, диапазон 1.0, точность 5.9604645E-8, 12.7 мА, мин. задержка 10000 мкс
+- Orientation Sensor [android.sensor.orientation, тип 3]
+    производитель AOSP, диапазон 360.0, точность 0.00390625, 12.7 мА, мин. задержка 10000 мкс
+
+=== Звук и вибрация ===
+Громкость Разговор: 3 из 5
+Громкость Система: 5 из 7
+Громкость Звонок: 5 из 7
+Громкость Медиа: 5 из 15
+Громкость Будильник: 6 из 7
+Громкость Уведомления: 5 из 7
+Режим звонка: обычный
+Частота вывода, Гц: 48000
+Кадров в буфере: 1088
+- выход: динамик, sdk_gphone64_x86_64
+- выход: звук звонка, sdk_gphone64_x86_64
+- вход: микрофон, sdk_gphone64_x86_64
+- вход: звук звонка, sdk_gphone64_x86_64
+- вход: тип 25, sdk_gphone64_x86_64
+- вход: тип 16, sdk_gphone64_x86_64
+Вибромотор: да
+Регулировка силы вибрации: да
+
+=== Мобильная связь ===
+Слотов SIM: 1
+eSIM: нет
+SIM-карта: готова
+Оператор SIM: T-Mobile (310260, us)
+Сеть: T-Mobile (310260, us)
+Роуминг: нет
+Тип мобильной сети: 4G (LTE), в том числе 5G поверх LTE
+
+=== Wi-Fi, Bluetooth, NFC, GPS ===
+Интернет через: Wi-Fi
+VPN: выключен
+Wi-Fi: включён
+Wi-Fi 5 ГГц: нет
+Wi-Fi 6 ГГц: нет
+Wi-Fi 6 (ax): есть
+Wi-Fi 7 (be): есть
+Скорость и сигнал Wi-Fi: 2 Мбит/с, -50 дБм, 2437 МГц
+Bluetooth: включён
+Bluetooth LE: есть
+NFC: нет
+ИК-порт: нет
+UWB: нет
+GPS: есть, включён
+
+=== Защита ===
+Патч безопасности: 2023-09-05
+Блокировка экрана: не настроена
+Сканер отпечатка: есть
+Шифрование памяти: включено
+Загрузчик: телефон не сообщает
+Root: следов не найдено
+Widevine (качество онлайн-кино): L3, обычно только до 480p
+
+=== Система и настройки ===
+Java VM: Dalvik 2.1.0
+WebView: com.google.android.webview 113.0.5672.136
+Лаунчер по умолчанию: com.google.android.apps.nexuslauncher
+Режим разработчика: нет
+Отладка по USB (adb): да
+Скорость анимации: 0.0
+Клавиатура по умолчанию: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+SELinux: нет доступа
+
+=== Устройства ввода ===
+- Virtual: кнопки, D-pad
+- AT Translated Set 2 keyboard: кнопки
+- Power Button: кнопки
+- virtio_input_multi_touch_1: тачскрин, кнопки
+- virtio_input_multi_touch_2: тачскрин, кнопки
+- virtio_input_multi_touch_3: тачскрин, кнопки
+- virtio_input_multi_touch_4: тачскрин, кнопки
+- virtio_input_multi_touch_5: тачскрин, кнопки
+- virtio_input_multi_touch_6: тачскрин, кнопки
+- virtio_input_multi_touch_7: тачскрин, кнопки
+- virtio_input_multi_touch_8: тачскрин, кнопки
+- virtio_input_multi_touch_9: тачскрин, кнопки
+- virtio_input_multi_touch_10: тачскрин, кнопки
+- virtio_input_multi_touch_11: тачскрин, кнопки
+
+=== Возможности системы ===
+Всего: 92
+- OpenGL ES 3.0
+- android.hardware.audio.output
+- android.hardware.biometrics.face
+- android.hardware.bluetooth
+- android.hardware.bluetooth_le
+- android.hardware.camera
+- android.hardware.camera.any
+- android.hardware.camera.autofocus
+- android.hardware.camera.capability.manual_post_processing
+- android.hardware.camera.capability.manual_sensor
+- android.hardware.camera.capability.raw
+- android.hardware.camera.concurrent
+- android.hardware.camera.flash
+- android.hardware.camera.front
+- android.hardware.camera.level.full
+- android.hardware.faketouch
+- android.hardware.fingerprint
+- android.hardware.hardware_keystore (v300)
+- android.hardware.identity_credential (v202301)
+- android.hardware.keystore.app_attest_key
+- android.hardware.location
+- android.hardware.location.gps
+- android.hardware.location.network
+- android.hardware.microphone
+- android.hardware.ram.normal
+- android.hardware.screen.landscape
+- android.hardware.screen.portrait
+- android.hardware.security.model.compatible
+- android.hardware.sensor.accelerometer
+- android.hardware.sensor.ambient_temperature
+- android.hardware.sensor.barometer
+- android.hardware.sensor.compass
+- android.hardware.sensor.gyroscope
+- android.hardware.sensor.light
+- android.hardware.sensor.proximity
+- android.hardware.sensor.relative_humidity
+- android.hardware.telephony
+- android.hardware.telephony.calling
+- android.hardware.telephony.data
+- android.hardware.telephony.gsm
+- android.hardware.telephony.ims
+- android.hardware.telephony.radio.access
+- android.hardware.telephony.subscription
+- android.hardware.touchscreen
+- android.hardware.touchscreen.multitouch
+- android.hardware.touchscreen.multitouch.distinct
+- android.hardware.touchscreen.multitouch.jazzhand
+- android.hardware.vulkan.compute
+- android.hardware.vulkan.level (v1)
+- android.hardware.vulkan.version (v4206592)
+- android.hardware.wifi
+- android.hardware.wifi.direct
+- android.hardware.wifi.passpoint
+- android.software.activities_on_secondary_displays
+- android.software.adoptable_storage
+- android.software.app_enumeration
+- android.software.app_widgets
+- android.software.autofill
+- android.software.backup
+- android.software.cant_save_state
+- android.software.companion_device_setup
+- android.software.controls
+- android.software.credentials
+- android.software.cts
+- android.software.device_admin
+- android.software.device_lock
+- android.software.erofs
+- android.software.file_based_encryption
+- android.software.home_screen
+- android.software.incremental_delivery (v2)
+- android.software.input_methods
+- android.software.ipsec_tunnel_migration
+- android.software.ipsec_tunnels
+- android.software.live_wallpaper
+- android.software.managed_users
+- android.software.midi
+- android.software.opengles.deqp.level (v132580097)
+- android.software.picture_in_picture
+- android.software.print
+- android.software.secure_lock_screen
+- android.software.securely_removes_users
+- android.software.telecom
+- android.software.verified_boot
+- android.software.voice_recognizers
+- android.software.vulkan.deqp.level (v132580097)
+- android.software.webview
+- android.software.window_magnification
+- com.google.android.apps.dialer.SUPPORTED
+- com.google.android.feature.EXCHANGE_6_2
+- com.google.android.feature.GOOGLE_BUILD
+- com.google.android.feature.GOOGLE_EXPERIENCE
+- com.google.android.feature.WELLBEING
+
+=== Медиакодеки ===
+- декодер c2.android.aac.decoder: [audio/mp4a-latm]
+- декодер OMX.google.aac.decoder: [audio/mp4a-latm]
+- кодер c2.android.aac.encoder: [audio/mp4a-latm]
+- кодер OMX.google.aac.encoder: [audio/mp4a-latm]
+- декодер c2.android.amrnb.decoder: [audio/3gpp]
+- декодер OMX.google.amrnb.decoder: [audio/3gpp]
+- кодер c2.android.amrnb.encoder: [audio/3gpp]
+- кодер OMX.google.amrnb.encoder: [audio/3gpp]
+- декодер c2.android.amrwb.decoder: [audio/amr-wb]
+- декодер OMX.google.amrwb.decoder: [audio/amr-wb]
+- кодер c2.android.amrwb.encoder: [audio/amr-wb]
+- кодер OMX.google.amrwb.encoder: [audio/amr-wb]
+- декодер c2.android.flac.decoder: [audio/flac]
+- декодер OMX.google.flac.decoder: [audio/flac]
+- кодер c2.android.flac.encoder: [audio/flac]
+- кодер OMX.google.flac.encoder: [audio/flac]
+- декодер c2.android.g711.alaw.decoder: [audio/g711-alaw]
+- декодер OMX.google.g711.alaw.decoder: [audio/g711-alaw]
+- декодер c2.android.g711.mlaw.decoder: [audio/g711-mlaw]
+- декодер OMX.google.g711.mlaw.decoder: [audio/g711-mlaw]
+- декодер c2.android.mp3.decoder: [audio/mpeg]
+- декодер OMX.google.mp3.decoder: [audio/mpeg]
+- декодер c2.android.opus.decoder: [audio/opus]
+- декодер OMX.google.opus.decoder: [audio/opus]
+- кодер c2.android.opus.encoder: [audio/opus]
+- декодер c2.android.raw.decoder: [audio/raw]
+- декодер OMX.google.raw.decoder: [audio/raw]
+- декодер c2.android.vorbis.decoder: [audio/vorbis]
+- декодер OMX.google.vorbis.decoder: [audio/vorbis]
+- декодер c2.goldfish.h264.decoder: [video/avc]
+- декодер c2.goldfish.hevc.decoder: [video/hevc]
+- декодер c2.goldfish.vp8.decoder: [video/x-vnd.on2.vp8]
+- декодер c2.goldfish.vp9.decoder: [video/x-vnd.on2.vp9]
+- декодер c2.android.av1.decoder: [video/av01]
+- кодер c2.android.av1.encoder: [video/av01]
+- декодер c2.android.avc.decoder: [video/avc]
+- декодер OMX.google.h264.decoder: [video/avc]
+- кодер c2.android.avc.encoder: [video/avc]
+- кодер OMX.google.h264.encoder: [video/avc]
+- декодер c2.android.h263.decoder: [video/3gpp]
+- декодер OMX.google.h263.decoder: [video/3gpp]
+- кодер c2.android.h263.encoder: [video/3gpp]
+- кодер OMX.google.h263.encoder: [video/3gpp]
+- декодер c2.android.hevc.decoder: [video/hevc]
+- декодер OMX.google.hevc.decoder: [video/hevc]
+- кодер c2.android.hevc.encoder: [video/hevc]
+- декодер c2.android.mpeg4.decoder: [video/mp4v-es]
+- декодер OMX.google.mpeg4.decoder: [video/mp4v-es]
+- кодер c2.android.mpeg4.encoder: [video/mp4v-es]
+- кодер OMX.google.mpeg4.encoder: [video/mp4v-es]
+- декодер c2.android.vp8.decoder: [video/x-vnd.on2.vp8]
+- декодер OMX.google.vp8.decoder: [video/x-vnd.on2.vp8]
+- кодер c2.android.vp8.encoder: [video/x-vnd.on2.vp8]
+- кодер OMX.google.vp8.encoder: [video/x-vnd.on2.vp8]
+- декодер c2.android.vp9.decoder: [video/x-vnd.on2.vp9]
+- декодер OMX.google.vp9.decoder: [video/x-vnd.on2.vp9]
+- кодер c2.android.vp9.encoder: [video/x-vnd.on2.vp9]
+- кодер OMX.google.vp9.encoder: [video/x-vnd.on2.vp9]
+
+=== Приложения ===
+Установленные пользователем: 1
+- Инфо телефона | com.tvinpick.phoneinfo | 1.0.2 (2)
+Системные: 223
+- 2 Button Navigation Bar | com.android.internal.systemui.navbar.twobutton | 1.0 (1)
+- 3 Button Navigation Bar | com.android.internal.systemui.navbar.threebutton | 1.0 (1)
+- Android Accessibility Suite | com.google.android.marvin.talkback | 14.2.0.618048417 (60137257)
+- Android Auto | com.google.android.projection.gearhead | 1.2.531830-stub (12531830)
+- Android Easter Egg | com.android.egg | 1.0 (12)
+- Android Services Library | com.google.android.ext.services | frc_340818080 (340818080)
+- Android Shared Library | com.google.android.ext.shared | 1 (1)
+- Android System Intelligence | com.google.android.as | U.0.sysimg.pixel6.530899711 (10549776)
+- Android System WebView | com.google.android.webview | 113.0.5672.136 (567263637)
+- Android System | android | 14 (34)
+- Android System | com.google.android.adservices.api | 14-10492546 (34)
+- Basic Daydreams | com.android.dreams.basic | 14 (34)
+- Blocked Numbers Storage | com.android.providers.blockednumber | 14 (34)
+- Bluetooth Legacy | com.android.bluetooth | 14 (34)
+- Bluetooth MIDI Service | com.android.bluetoothmidiservice | 14 (34)
+- Bluetooth | com.google.android.bluetooth | 14-10368779 (34)
+- Bookmark Provider | com.android.bookmarkprovider | 14 (34)
+- Calendar Storage | com.android.providers.calendar | 14 (34)
+- Calendar | com.google.android.calendar | 2023.18.3-530889391-release (2017191822)
+- Call Log Backup/Restore | com.android.calllogbackup | 14 (34)
+- Camera | com.android.camera2 | 2.0.002 (20002000)
+- CameraExtensionsProxy | com.android.cameraextensions | 14 (34)
+- Captive Portal Login | com.google.android.captiveportallogin | 14-10541443 (340818080)
+- Carrier Communications | com.android.carrierdefaultapp | 14 (34)
+- Cell Broadcast Service | com.google.android.cellbroadcastservice | R-initial (300000000)
+- Certificate Installer | com.android.certinstaller | 14 (34)
+- Chrome | com.android.chrome | 113.0.5672.136 (567263637)
+- Clock | com.google.android.deskclock | 7.4 (504317960) (74001498)
+- Companion Device Manager | com.android.companiondevicemanager | 14 (34)
+- ConfigUpdater | com.google.android.configupdater | 14 (34)
+- Contacts Storage | com.android.providers.contacts | 14 (34)
+- Contacts | com.google.android.contacts | 4.8.17.529259023 (3016392)
+- Corner cutout | com.android.internal.display.cutout.emulation.corner | 1.0 (1)
+- Credential Manager | com.android.credentialmanager | 14 (34)
+- Data Restore Tool | com.google.android.apps.restore | 1.0.510474504 (310952)
+- Default Print Service | com.android.bips | 14 (34)
+- DeviceLockController | com.google.android.devicelockcontroller | 14 (34)
+- Digital Wellbeing | com.google.android.apps.wellbeing | 1.6.521068621 (495937) (495937)
+- Double cutout | com.android.internal.display.cutout.emulation.double | 1.0 (1)
+- Download Manager | com.android.providers.downloads | 14 (34)
+- Downloads | com.android.providers.downloads.ui | 14 (34)
+- Drive | com.google.android.apps.docs | 2.23.251.0.x86_64.alldpi (213191207)
+- Dynamic System Updates | com.android.dynsystem | 14 (34)
+- Emergency information | com.android.emergency | 14 (34)
+- Emu01 display cutout | com.android.internal.display.cutout.emulation.emu01 | 1.0 (1)
+- Emulator Multi Display Provider | com.android.emulator.multidisplay | 14 (34)
+- External Storage | com.android.externalstorage | 14 (34)
+- Family Link parental controls | com.google.android.gms.supervision | 0.1.540980218 (6872) | ОТКЛЮЧЕНО
+- Files | com.google.android.documentsui | 14-10541443 (340818080)
+- Filled | com.android.internal.emulation.pixel_2_xl | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_3 | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_3_xl | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_3a | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_3a_xl | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_4 | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_4_xl | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_4a | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_5 | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_6 | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_6_pro | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_6a | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_7 | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_7_pro | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_7a | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_8 | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_8_pro | 1.0 (1)
+- Filled | com.android.internal.emulation.pixel_fold | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_3 | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_3_xl | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_3a | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_3a_xl | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_4 | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_4_xl | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_4a | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_5 | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_6 | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_6_pro | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_6a | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_7 | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_7_pro | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_7a | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_8 | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_8_pro | 1.0 (1)
+- Filled | com.android.systemui.emulation.pixel_fold | 1.0 (1)
+- Fused Location | com.android.location.fused | 14 (34)
+- Gboard | com.google.android.inputmethod.latin | 12.4.05.482060964-preload-x86_64 (99078520)
+- Gestural Navigation Bar | com.android.internal.systemui.navbar.gestural | 1.0 (1)
+- Gestural Navigation Bar | com.android.internal.systemui.navbar.gestural_extra_wide_back | 1.0 (1)
+- Gestural Navigation Bar | com.android.internal.systemui.navbar.gestural_narrow_back | 1.0 (1)
+- Gestural Navigation Bar | com.android.internal.systemui.navbar.gestural_wide_back | 1.0 (1)
+- Gmail | com.google.android.gm | 2023.04.16.527073575.Release (63844677)
+- Google One Time Init | com.google.android.onetimeinitializer | 14 (34)
+- Google Partner Setup | com.google.android.partnersetup | 100.448391512 (1450)
+- Google Play Protect Service | com.google.android.odad | T.15.odad-stub.490071836 (15422)
+- Google Play services | com.google.android.gms | 23.18.18 (190800-535401451) (231818047)
+- Google Safety Center Resources | com.google.android.safetycenter.resources | 33 system image (339999900)
+- Google Services Framework | com.google.android.gsf | 14 (34)
+- Google Wallpaper Images | com.google.android.apps.wallpaper.nexus | nexus_wallpapers_20180605 (170000000)
+- Google | com.google.android.googlequicksearchbox | 13.17.16.23.x86_64 (301194889)
+- HTML Viewer | com.android.htmlviewer | 14 (34)
+- Health Connect | com.google.android.healthconnect.controller | 14-10541443 (34)
+- Input Devices | com.android.inputdevices | 14 (34)
+- IntentResolver | com.android.intentresolver | 2021-11 (0)
+- Key Chain | com.android.keychain | 14 (34)
+- Live Wallpaper Picker | com.android.wallpaper.livepicker | 14 (34)
+- MTP Host | com.android.mtp | 14 (34)
+- Main components | com.google.android.modulemetadata | 2023-07-01 S+ (340724004)
+- Main components | com.google.mainline.adservices | 2023-07-01 T+ (340713000)
+- Maps | com.google.android.apps.maps | 11.71.0300 (1066937505)
+- Market Feedback Agent | com.google.android.feedback | 14 (34)
+- Markup | com.google.android.markup | 1.0 (170)
+- Media | com.google.android.providers.media.module | 14-10541443 (34)
+- Messages | com.google.android.apps.messaging | messages.android_20230529_03_RC01_alldpi.x86_64.phone (186596880)
+- MmsService | com.android.mms.service | 14 (34)
+- MusicFX | com.android.musicfx | 1.4 (10400)
+- Network manager | com.google.android.networkstack | 14-10541443 (340818080)
+- Nfc Service | com.android.nfc | 14 (34)
+- Notes Role enabled | com.android.role.notes.enabled | 1.0 (1)
+- Noto Serif / Source Sans Pro | com.android.theme.font.notoserifsource | 1.0 (1)
+- OsuLogin | com.google.android.hotspot2.osulogin | 14-10541443 (34)
+- PacProcessor | com.android.pacprocessor | 14 (34)
+- Package installer | com.google.android.packageinstaller | 14 (34)
+- Permission controller | com.google.android.permissioncontroller | frc_340818080 (340818080)
+- Phone Calls | com.android.server.telecom | 14 (34)
+- Phone Services | com.android.phone | 14 (34)
+- Phone and Messaging Storage | com.android.providers.telephony | 14 (34)
+- Phone | com.google.android.dialer | 100.0.512999549 (11348630)
+- Photos | com.google.android.apps.photos | 6.29.0.519265844 (47595616)
+- Pixel Launcher | com.google.android.apps.nexuslauncher | 14 (907)
+- Pixel Themes | com.google.android.apps.customization.pixel | 14 (2)
+- Print Service Recommendation Service | com.google.android.printservice.recommendation | 1.3.0 (4)
+- Print Spooler | com.android.printspooler | 14 (34)
+- Private Compute Services | com.google.android.as.oss | 1.0.release.529494121 (18409)
+- ProxyHandler | com.android.proxyhandler | 14 (34)
+- Punch Hole cutout | com.android.internal.display.cutout.emulation.hole | 1.0 (1)
+- RemoteProvisioner | com.google.android.rkpdapp | 14-10541443 (34)
+- SIM Toolkit | com.android.stk | 14 (34)
+- SecureElementApplication | com.android.se | 14 (34)
+- Settings Services | com.google.android.settings.intelligence | 1.1.0.536057574.sr (1000225866)
+- Settings Storage | com.android.providers.settings | 14 (34)
+- Settings | com.android.settings | 14 (34)
+- Shell | com.android.shell | 14 (34)
+- Sim App Dialog | com.android.simappdialog | 14 (34)
+- Sounds | com.android.soundpicker | 14 (34)
+- Sounds | com.google.android.soundpicker | 3.0 (496815901) (30000182)
+- Speech Services by Google | com.google.android.tts | googletts.google-speech-apk_20230123.02_p3.506463867 (210411863)
+- Storage Manager | com.android.storagemanager | 14 (34)
+- Support components | com.google.mainline.telemetry | 2023-07-01 S+ (340714004)
+- System Connectivity Resources | com.google.android.connectivity.resources | S-initial (1)
+- System Tracing | com.android.traceur | 1.0 (2)
+- System UI | com.android.systemui | 14 (34)
+- System UWB Resources | com.google.android.uwb.resources | T-initial (1)
+- System Wi-Fi Resources | com.google.android.wifi.resources | R-initial (1)
+- SystemUIGX | com.google.android.systemui.gxoverlay | 14 (34)
+- Tags | com.google.android.tag | 1.1 (101)
+- Tall cutout | com.android.internal.display.cutout.emulation.tall | 1.0 (1)
+- Tethering | com.google.android.networkstack.tethering | 14-10541443 (34)
+- Transparent navigation bar | com.android.internal.systemui.navbar.transparent | 1.0 (1)
+- User Dictionary | com.android.providers.userdictionary | 14 (34)
+- VpnDialogs | com.android.vpndialogs | 14 (34)
+- Wallpaper & style | com.google.android.apps.wallpaper | 14 (200000300)
+- Waterfall cutout | com.android.internal.display.cutout.emulation.waterfall | 1.0 (1)
+- Wireless emergency alerts | com.google.android.cellbroadcastreceiver | R-initial (300000000)
+- Work Setup | com.android.managedprovisioning | 14 (34)
+- YouTube Music | com.google.android.apps.youtube.music | 5.54.52 (55452280)
+- YouTube | com.google.android.youtube | 19.17.42 (1545868784)
+- android.auto_generated_rro_product__ | android.auto_generated_rro_product__ | 1.0 (1)
+- android.auto_generated_rro_vendor__ | android.auto_generated_rro_vendor__ | 1.0 (1)
+- com.android.backupconfirm | com.android.backupconfirm | 14 (34)
+- com.android.bips.auto_generated_rro_product__ | com.android.bips.auto_generated_rro_product__ | 1.0 (1)
+- com.android.carrierconfig | com.android.carrierconfig | 1.0.0 (1)
+- com.android.carrierconfig.auto_generated_rro_product__ | com.android.carrierconfig.auto_generated_rro_product__ | 1.0 (1)
+- com.android.carrierconfig.auto_generated_rro_vendor__ | com.android.carrierconfig.auto_generated_rro_vendor__ | 1.0 (1)
+- com.android.cellbroadcastreceiver | com.android.cellbroadcastreceiver | R-initial (300000000)
+- com.android.cts.ctsshim | com.android.cts.ctsshim | 14-10093150 (34)
+- com.android.cts.priv.ctsshim | com.android.cts.priv.ctsshim | 14-10093150 (34)
+- com.android.emergency.auto_generated_rro_product__ | com.android.emergency.auto_generated_rro_product__ | 1.0 (1)
+- com.android.emulator.radio.config | com.android.emulator.radio.config | 14 (34)
+- com.android.imsserviceentitlement | com.android.imsserviceentitlement | 14 (34)
+- com.android.localtransport | com.android.localtransport | 14 (34)
+- com.android.managedprovisioning.auto_generated_rro_product__ | com.android.managedprovisioning.auto_generated_rro_product__ | 1.0 (1)
+- com.android.nfc.auto_generated_rro_product__ | com.android.nfc.auto_generated_rro_product__ | 1.0 (1)
+- com.android.ondevicepersonalization.services.OnDevicePersonalizationApplication | com.google.android.ondevicepersonalization.services | T-initial (1)
+- com.android.ons | com.android.ons | 14 (34)
+- com.android.phone.auto_generated_rro_product__ | com.android.phone.auto_generated_rro_product__ | 1.0 (1)
+- com.android.phone.auto_generated_rro_vendor__ | com.android.phone.auto_generated_rro_vendor__ | 1.0 (1)
+- com.android.providers.contacts.auto_generated_rro_product__ | com.android.providers.contacts.auto_generated_rro_product__ | 1.0 (1)
+- com.android.providers.media | com.android.providers.media | 14 (1024)
+- com.android.providers.partnerbookmarks | com.android.providers.partnerbookmarks | 14 (34)
+- com.android.providers.settings.auto_generated_rro_product__ | com.android.providers.settings.auto_generated_rro_product__ | 1.0 (1)
+- com.android.providers.settings.auto_generated_rro_vendor__ | com.android.providers.settings.auto_generated_rro_vendor__ | 1.0 (1)
+- com.android.providers.telephony.auto_generated_rro_product__ | com.android.providers.telephony.auto_generated_rro_product__ | 1.0 (1)
+- com.android.server.telecom.auto_generated_rro_product__ | com.android.server.telecom.auto_generated_rro_product__ | 1.0 (1)
+- com.android.settings.auto_generated_rro_product__ | com.android.settings.auto_generated_rro_product__ | 1.0 (1)
+- com.android.sharedstoragebackup | com.android.sharedstoragebackup | 14 (34)
+- com.android.simappdialog.auto_generated_rro_product__ | com.android.simappdialog.auto_generated_rro_product__ | 1.0 (1)
+- com.android.storagemanager.auto_generated_rro_product__ | com.android.storagemanager.auto_generated_rro_product__ | 1.0 (1)
+- com.android.systemui.accessibility.accessibilitymenu | com.android.systemui.accessibility.accessibilitymenu | 14 (34)
+- com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__ | com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__ | 1.0 (1)
+- com.android.systemui.auto_generated_rro_product__ | com.android.systemui.auto_generated_rro_product__ | 1.0 (1)
+- com.android.systemui.auto_generated_rro_vendor__ | com.android.systemui.auto_generated_rro_vendor__ | 1.0 (1)
+- com.android.systemui.plugin.globalactions.wallet | com.android.systemui.plugin.globalactions.wallet | 1.0.0.0 (10000000)
+- com.android.traceur.auto_generated_rro_product__ | com.android.traceur.auto_generated_rro_product__ | 1.0 (1)
+- com.android.virtualmachine.res | com.android.virtualmachine.res | 14 (34)
+- com.android.wallpaperbackup | com.android.wallpaperbackup | 14 (34)
+- com.android.wallpapercropper | com.android.wallpapercropper | 14 (34)
+- com.google.android.connectivity.resources.goldfish.overlay | com.google.android.connectivity.resources.goldfish.overlay | 14 (34)
+- com.google.android.federatedcompute | com.google.android.federatedcompute | T-initial (1)
+- com.google.android.googlesdksetup | com.google.android.googlesdksetup | 14 (34)
+- com.google.android.health.connect.backuprestore | com.google.android.health.connect.backuprestore | 14-10541443 (34)
+- com.google.android.marvin.talkbackoverlay | com.google.android.marvin.talkbackoverlay | 14 (34)
+- com.google.android.nearby.halfsheet | com.google.android.nearby.halfsheet | 14-10541443 (34)
+- com.google.android.networkstack.tethering.emulator | com.google.android.networkstack.tethering.emulator | 1.0 (1)
+- com.google.android.overlay.googleconfig | com.google.android.overlay.googleconfig | 1.0 (1)
+- com.google.android.overlay.googlewebview | com.google.android.overlay.googlewebview | 1.0 (1)
+- com.google.android.overlay.largescreenconfig | com.google.android.overlay.largescreenconfig | 1.0 (1)
+- com.google.android.overlay.largescreensettingsprovider | com.google.android.overlay.largescreensettingsprovider | 1.0 (1)
+- com.google.android.overlay.permissioncontroller | com.google.android.overlay.permissioncontroller | 1.0 (1)
+- com.google.android.overlay.pixelconfigcommon | com.google.android.overlay.pixelconfigcommon | 1.0 (1)
+- com.google.android.sdksandbox | com.google.android.sdksandbox | T-initial (1)
+- com.google.android.telephony.satellite | com.google.android.telephony.satellite | 14 (34)
+- com.google.android.wifi.dialog | com.google.android.wifi.dialog | 14-10541443 (34)
+- license checker | com.android.vending | 1.8 (1801)
+
+=== Системные свойства ===
+[apex.all.ready]: [true]
+[bluetooth.device.class_of_device]: [90,2,12]
+[bluetooth.profile.a2dp.source.enabled]: [true]
+[bluetooth.profile.avrcp.target.enabled]: [true]
+[bluetooth.profile.bap.broadcast.assist.enabled]: [false]
+[bluetooth.profile.bap.unicast.client.enabled]: [false]
+[bluetooth.profile.bas.client.enabled]: [false]
+[bluetooth.profile.ccp.server.enabled]: [false]
+[bluetooth.profile.csip.set_coordinator.enabled]: [false]
+[bluetooth.profile.gatt.enabled]: [true]
+[bluetooth.profile.hap.client.enabled]: [false]
+[bluetooth.profile.hfp.ag.enabled]: [true]
+[bluetooth.profile.hid.device.enabled]: [true]
+[bluetooth.profile.hid.host.enabled]: [true]
+[bluetooth.profile.map.server.enabled]: [true]
+[bluetooth.profile.mcp.server.enabled]: [true]
+[bluetooth.profile.opp.enabled]: [true]
+[bluetooth.profile.pan.nap.enabled]: [true]
+[bluetooth.profile.pan.panu.enabled]: [true]
+[bluetooth.profile.pbap.server.enabled]: [true]
+[bluetooth.profile.vcp.controller.enabled]: [false]
+[bootreceiver.enable]: [1]
+[build.version.extensions.ad_services]: [7]
+[build.version.extensions.r]: [7]
+[build.version.extensions.s]: [7]
+[build.version.extensions.t]: [7]
+[build.version.extensions.u]: [7]
+[cache_key.bluetooth.bluetooth_adapter_get_connection_state]: [5352660393059037776]
+[cache_key.bluetooth.bluetooth_adapter_get_profile_connection_state]: [5352660393059037777]
+[cache_key.bluetooth.bluetooth_adapter_get_state]: [5352660393059037778]
+[cache_key.bluetooth.bluetooth_adapter_is_offloaded_filtering_supported]: [5352660393059037772]
+[cache_key.bluetooth.bluetooth_device_get_bond_state]: [5352660393059037769]
+[cache_key.bluetooth.bluetooth_map_get_connection_state]: [5352660393059037775]
+[cache_key.bluetooth.bluetooth_sap_get_connection_state]: [5352660393059037771]
+[cache_key.display_info]: [882535608938771055]
+[cache_key.get_packages_for_uid]: [882535608938771104]
+[cache_key.has_system_feature]: [882535608938769801]
+[cache_key.is_compat_change_enabled]: [882535608938771024]
+[cache_key.is_interactive]: [882535608938769788]
+[cache_key.is_power_save_mode]: [882535608938771105]
+[cache_key.is_user_unlocked]: [882535608938770993]
+[cache_key.location_enabled]: [882535608938771018]
+[cache_key.package_info]: [882535608938771106]
+[cache_key.system_server.accounts_data]: [882535608938771003]
+[cache_key.system_server.device_policy_manager_caches]: [882535608938771038]
+[cache_key.system_server.get_credential_type]: [882535608938769817]
+[cache_key.telephony.phone_account_to_subid]: [4175505661594417366]
+[cache_key.telephony.subscription_manager_service]: [4175505661594417364]
+[camera.enable_landscape_to_portrait]: [true]
+[dalvik.vm.appimageformat]: [lz4]
+[dalvik.vm.dex2oat-Xms]: [64m]
+[dalvik.vm.dex2oat-Xmx]: [512m]
+[dalvik.vm.dex2oat-max-image-block-size]: [524288]
+[dalvik.vm.dex2oat-minidebuginfo]: [true]
+[dalvik.vm.dex2oat-resolve-startup-strings]: [true]
+[dalvik.vm.dex2oat64.enabled]: [true]
+[dalvik.vm.dexopt.secondary]: [true]
+[dalvik.vm.dexopt.thermal-cutoff]: [2]
+[dalvik.vm.heapgrowthlimit]: [192m]
+[dalvik.vm.heapmaxfree]: [8m]
+[dalvik.vm.heapminfree]: [512k]
+[dalvik.vm.heapsize]: [576m]
+[dalvik.vm.heapstartsize]: [8m]
+[dalvik.vm.heaptargetutilization]: [0.75]
+[dalvik.vm.image-dex2oat-Xms]: [64m]
+[dalvik.vm.image-dex2oat-Xmx]: [64m]
+[dalvik.vm.isa.x86_64.features]: [default]
+[dalvik.vm.isa.x86_64.variant]: [x86_64]
+[dalvik.vm.lockprof.threshold]: [500]
+[dalvik.vm.madvise.artfile.size]: [4294967295]
+[dalvik.vm.madvise.odexfile.size]: [104857600]
+[dalvik.vm.madvise.vdexfile.size]: [104857600]
+[dalvik.vm.minidebuginfo]: [true]
+[dalvik.vm.usap_pool_enabled]: [false]
+[dalvik.vm.usap_pool_refill_delay_ms]: [3000]
+[dalvik.vm.usap_pool_size_max]: [3]
+[dalvik.vm.usap_pool_size_min]: [1]
+[dalvik.vm.usap_refill_threshold]: [1]
+[dalvik.vm.useartservice]: [true]
+[dalvik.vm.usejit]: [true]
+[debug.atrace.tags.enableflags]: [0]
+[debug.force_rtl]: [false]
+[debug.hwui.renderer]: [skiagl]
+[debug.sf.nobootanimation]: [1]
+[debug.sf.vsync_reactor_ignore_present_fences]: [true]
+[debug.stagefright.c2inputsurface]: [-1]
+[debug.stagefright.ccodec]: [4]
+[debug.tracing.battery_stats.audio]: [0]
+[debug.tracing.battery_stats.brightness]: [2]
+[debug.tracing.battery_stats.charging]: [1]
+[debug.tracing.battery_stats.data_conn]: [10]
+[debug.tracing.battery_stats.phone_signal_strength]: [4]
+[debug.tracing.battery_stats.phone_state]: [0]
+[debug.tracing.battery_stats.plugged]: [1]
+[debug.tracing.battery_stats.running]: [1]
+[debug.tracing.battery_stats.screen]: [1]
+[debug.tracing.battery_stats.sensor]: [1]
+[debug.tracing.battery_stats.wake_lock]: [1]
+[debug.tracing.battery_stats.wifi]: [1]
+[debug.tracing.battery_stats.wifi_radio]: [1]
+[debug.tracing.battery_stats.wifi_scan]: [1]
+[debug.tracing.battery_stats.wifi_signal_strength]: [4]
+[debug.tracing.battery_stats.wifi_suppl]: [10]
+[debug.tracing.battery_status]: [2]
+[debug.tracing.device_state]: [0:DEFAULT]
+[debug.tracing.mcc]: [310]
+[debug.tracing.mnc]: [260]
+[debug.tracing.plug_type]: [1]
+[debug.tracing.screen_brightness]: [0.39763778]
+[dev.bootcomplete]: [1]
+[dev.mnt.blk.metadata]: [vdd1]
+[dev.mnt.blk.product]: [vda2]
+[dev.mnt.blk.root]: [vda2]
+[dev.mnt.blk.system_dlkm]: [vda2]
+[dev.mnt.blk.system_ext]: [vda2]
+[dev.mnt.blk.vendor]: [vda2]
+[dev.mnt.dev.metadata]: [vdd1]
+[dev.mnt.dev.product]: [dm-3]
+[dev.mnt.dev.root]: [dm-5]
+[dev.mnt.dev.system_dlkm]: [dm-1]
+[dev.mnt.dev.system_ext]: [dm-2]
+[dev.mnt.dev.vendor]: [dm-4]
+[dev.mnt.rootdisk.metadata]: [vdd]
+[dev.mnt.rootdisk.product]: [vda]
+[dev.mnt.rootdisk.root]: [vda]
+[dev.mnt.rootdisk.system_dlkm]: [vda]
+[dev.mnt.rootdisk.system_ext]: [vda]
+[dev.mnt.rootdisk.vendor]: [vda]
+[gsm.current.phone-type]: [1]
+[gsm.network.type]: [HSPA]
+[gsm.operator.alpha]: [T-Mobile]
+[gsm.operator.iso-country]: [us]
+[gsm.operator.isroaming]: [false]
+[gsm.operator.numeric]: [310260]
+[gsm.sim.operator.alpha]: [T-Mobile]
+[gsm.sim.operator.iso-country]: [us]
+[gsm.sim.operator.numeric]: [310260]
+[gsm.sim.state]: [LOADED]
+[gsm.version.baseband]: [1.0.0.0]
+[gsm.version.ril-impl]: [android reference-ril 1.0]
+[hwservicemanager.ready]: [true]
+[init.svc.adbd]: [running]
+[init.svc.android-hardware-media-c2-goldfish-hal-1-0]: [running]
+[init.svc.apexd]: [stopped]
+[init.svc.apexd-bootstrap]: [stopped]
+[init.svc.apexd-snapshotde]: [stopped]
+[init.svc.art_boot]: [stopped]
+[init.svc.artd]: [stopped]
+[init.svc.audioserver]: [running]
+[init.svc.bootanim]: [stopped]
+[init.svc.boringssl_self_test64]: [stopped]
+[init.svc.boringssl_self_test64_vendor]: [stopped]
+[init.svc.boringssl_self_test_apex64]: [stopped]
+[init.svc.bpfloader]: [stopped]
+[init.svc.bt_vhci_forwarder]: [running]
+[init.svc.cameraserver]: [running]
+[init.svc.console]: [running]
+[init.svc.credstore]: [running]
+[init.svc.derive_classpath]: [stopped]
+[init.svc.derive_sdk]: [stopped]
+[init.svc.dhcpclient_wifi]: [running]
+[init.svc.dmesgd]: [stopped]
+[init.svc.drm]: [running]
+[init.svc.gatekeeperd]: [running]
+[init.svc.goldfish-logcat]: [running]
+[init.svc.gpu]: [running]
+[init.svc.heapprofd]: [stopped]
+[init.svc.hidl_memory]: [running]
+[init.svc.hwservicemanager]: [running]
+[init.svc.idmap2d]: [running]
+[init.svc.incidentd]: [running]
+[init.svc.installd]: [running]
+[init.svc.keystore2]: [running]
+[init.svc.lmkd]: [running]
+[init.svc.logd]: [running]
+[init.svc.logd-auditctl]: [stopped]
+[init.svc.logd-reinit]: [stopped]
+[init.svc.mdnsd]: [running]
+[init.svc.media]: [running]
+[init.svc.media.swcodec]: [running]
+[init.svc.mediadrm]: [running]
+[init.svc.mediaextractor]: [running]
+[init.svc.mediametrics]: [running]
+[init.svc.netd]: [running]
+[init.svc.neuralnetworks_hal_service_aidl_sample_all]: [running]
+[init.svc.neuralnetworks_hal_service_aidl_sample_limited]: [running]
+[init.svc.neuralnetworks_hal_service_shim_sample]: [running]
+[init.svc.odsign]: [stopped]
+[init.svc.prng_seeder]: [running]
+[init.svc.qemu-adb-keys]: [stopped]
+[init.svc.qemu-adb-setup]: [stopped]
+[init.svc.qemu-device-state]: [stopped]
+[init.svc.qemu-props]: [running]
+[init.svc.qemu-props-bootcomplete]: [stopped]
+[init.svc.ranchu-net]: [stopped]
+[init.svc.ranchu-setup]: [stopped]
+[init.svc.servicemanager]: [running]
+[init.svc.statsd]: [running]
+[init.svc.storaged]: [running]
+[init.svc.surfaceflinger]: [running]
+[init.svc.system_suspend]: [running]
+[init.svc.tombstoned]: [running]
+[init.svc.traced]: [running]
+[init.svc.traced_perf]: [stopped]
+[init.svc.traced_probes]: [running]
+[init.svc.ueventd]: [running]
+[init.svc.update_verifier_nonencrypted]: [stopped]
+[init.svc.usbd]: [stopped]
+[init.svc.vold]: [running]
+[init.svc.wificond]: [running]
+[init.svc.wpa_supplicant]: [running]
+[init.svc.zygote]: [running]
+[log.tag.APM_AudioPolicyManager]: [D]
+[log.tag.stats_log]: [I]
+[logd.ready]: [true]
+[media.mediadrmservice.enable]: [true]
+[net.bt.name]: [Android]
+[partition.system.verified.check_at_most_once]: [0]
+[persist.debug.dalvik.vm.core_platform_api_policy]: [just-warn]
+[persist.radio.is_vonr_enabled_0]: [false]
+[persist.sys.dalvik.vm.lib.2]: [libart.so]
+[persist.sys.disable_rescue]: [true]
+[persist.sys.displayinset.top]: [0]
+[persist.sys.fuse]: [true]
+[persist.sys.gps.lpp]: [2]
+[persist.sys.lmk.reportkills]: [true]
+[persist.sys.timezone]: [Etc/UTC]
+[persist.sys.usb.config]: [adb]
+[persist.wm.extensions.enabled]: [true]
+[pm.dexopt.ab-ota]: [speed-profile]
+[pm.dexopt.bg-dexopt]: [speed-profile]
+[pm.dexopt.boot-after-mainline-update]: [verify]
+[pm.dexopt.boot-after-ota]: [verify]
+[pm.dexopt.cmdline]: [verify]
+[pm.dexopt.first-boot]: [verify]
+[pm.dexopt.inactive]: [verify]
+[pm.dexopt.install]: [speed-profile]
+[pm.dexopt.install-bulk]: [speed-profile]
+[pm.dexopt.install-bulk-downgraded]: [verify]
+[pm.dexopt.install-bulk-secondary]: [verify]
+[pm.dexopt.install-bulk-secondary-downgraded]: [extract]
+[pm.dexopt.install-fast]: [skip]
+[pm.dexopt.post-boot]: [extract]
+[pm.dexopt.shared]: [speed]
+[ro.actionable_compatible_property.enabled]: [true]
+[ro.adb.secure]: [0]
+[ro.allow.mock.location]: [0]
+[ro.apex.updatable]: [true]
+[ro.baseband]: [unknown]
+[ro.board.platform]: []
+[ro.boot.avb_version]: [1.2]
+[ro.boot.boot_devices]: [pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0]
+[ro.boot.dalvik.vm.heapsize]: [576m]
+[ro.boot.debug.hwui.renderer]: [skiagl]
+[ro.boot.debug.sf.nobootanimation]: [1]
+[ro.boot.dynamic_partitions]: [true]
+[ro.boot.hardware]: [ranchu]
+[ro.boot.hardware.gltransport]: [pipe]
+[ro.boot.hardware.vulkan]: [ranchu]
+[ro.boot.logcat]: [*:V]
+[ro.boot.opengles.version]: [196608]
+[ro.boot.qemu]: [1]
+[ro.boot.qemu.avd_name]: [test]
+[ro.boot.qemu.camera_hq_edge_processing]: [0]
+[ro.boot.qemu.camera_protocol_ver]: [1]
+[ro.boot.qemu.cpuvulkan.version]: [4206592]
+[ro.boot.qemu.gltransport.drawFlushInterval]: [800]
+[ro.boot.qemu.gltransport.name]: [pipe]
+[ro.boot.qemu.hwcodec.avcdec]: [2]
+[ro.boot.qemu.hwcodec.hevcdec]: [2]
+[ro.boot.qemu.hwcodec.vpxdec]: [2]
+[ro.boot.qemu.settings.system.screen_off_timeout]: [2147483647]
+[ro.boot.qemu.skin]: [1440x3120]
+[ro.boot.qemu.virtiowifi]: [1]
+[ro.boot.qemu.vsync]: [60]
+[ro.boot.vbmeta.digest]: [451e57ed688ff746d2c636d52169ade253e2bc5bb30a5c3ff23679ca15d3bcd3]
+[ro.boot.vbmeta.hash_alg]: [sha256]
+[ro.boot.vbmeta.size]: [6656]
+[ro.boot.veritymode]: [enforcing]
+[ro.bootloader]: [unknown]
+[ro.bootmode]: [unknown]
+[ro.build.ab_update]: [false]
+[ro.build.characteristics]: [emulator]
+[ro.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.build.date.utc]: [1720722121]
+[ro.build.description]: [sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys]
+[ro.build.display.id]: [sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys]
+[ro.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.build.flavor]: [sdk_gphone64_x86_64-userdebug]
+[ro.build.host]: [r-d3d21742fc70d910-jcvw]
+[ro.build.id]: [UE1A.230829.050]
+[ro.build.product]: [emu64xa]
+[ro.build.tags]: [dev-keys]
+[ro.build.type]: [userdebug]
+[ro.build.user]: [android-build]
+[ro.build.version.all_codenames]: [REL]
+[ro.build.version.base_os]: []
+[ro.build.version.codename]: [REL]
+[ro.build.version.incremental]: [12077443]
+[ro.build.version.known_codenames]: [Base,Base11,Cupcake,Donut,Eclair,Eclair01,EclairMr1,Froyo,Gingerbread,GingerbreadMr1,Honeycomb,HoneycombMr1,HoneycombMr2,IceCreamSandwich,IceCreamSandwichMr1,JellyBean,JellyBeanMr1,JellyBeanMr2,Kitkat,KitkatWatch,Lollipop,LollipopMr1,M,N,NMr1,O,OMr1,P,Q,R,S,Sv2,Tiramisu,UpsideDownCake]
+[ro.build.version.min_supported_target_sdk]: [28]
+[ro.build.version.preview_sdk]: [0]
+[ro.build.version.preview_sdk_fingerprint]: [REL]
+[ro.build.version.release]: [14]
+[ro.build.version.release_or_codename]: [14]
+[ro.build.version.release_or_preview_display]: [14]
+[ro.build.version.sdk]: [34]
+[ro.build.version.security_patch]: [2023-09-05]
+[ro.carrier]: [unknown]
+[ro.com.android.dataroaming]: [true]
+[ro.com.google.acsa]: [true]
+[ro.com.google.locationfeatures]: [1]
+[ro.config.alarm_alert]: [Alarm_Classic.ogg]
+[ro.config.notification_sound]: [pixiedust.ogg]
+[ro.config.ringtone]: [Ring_Synth_04.ogg]
+[ro.control_privapp_permissions]: [enforce]
+[ro.cp_system_other_odex]: [0]
+[ro.cpuvulkan.version]: [4206592]
+[ro.crypto.dm_default_key.options_format.version]: [2]
+[ro.crypto.metadata.enabled]: [true]
+[ro.crypto.state]: [encrypted]
+[ro.crypto.type]: [file]
+[ro.crypto.uses_fs_ioc_add_encryption_key]: [true]
+[ro.crypto.volume.filenames_mode]: [aes-256-cts]
+[ro.dalvik.vm.enable_uffd_gc]: [false]
+[ro.dalvik.vm.isa.arm]: [x86]
+[ro.dalvik.vm.isa.arm64]: [x86_64]
+[ro.dalvik.vm.native.bridge]: [libndk_translation.so]
+[ro.enable.native.bridge.exec]: [1]
+[ro.force.debuggable]: [0]
+[ro.fuse.bpf.is_running]: [true]
+[ro.hardware]: [ranchu]
+[ro.hardware.egl]: [emulation]
+[ro.hardware.gralloc]: [ranchu]
+[ro.hardware.power]: [ranchu]
+[ro.hardware.vulkan]: [ranchu]
+[ro.hwui.use_vulkan]: []
+[ro.kernel.qemu]: [1]
+[ro.kernel.version]: [6.1]
+[ro.logd.kernel]: [true]
+[ro.logd.size]: [1M]
+[ro.logd.size.stats]: [64K]
+[ro.monkey]: [1]
+[ro.ndk_translation.flags]: [accurate-sigsegv]
+[ro.ndk_translation.version]: [0.2.3]
+[ro.nnapi.extensions.deny_on_product]: [true]
+[ro.odm.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.odm.build.date.utc]: [1720722121]
+[ro.odm.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.odm.build.version.incremental]: [12077443]
+[ro.opengles.version]: [196608]
+[ro.postinstall.fstab.prefix]: [/system]
+[ro.product.board]: [goldfish_x86_64]
+[ro.product.brand]: [google]
+[ro.product.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.product.build.date.utc]: [1720722121]
+[ro.product.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.product.build.id]: [UE1A.230829.050]
+[ro.product.build.tags]: [dev-keys]
+[ro.product.build.type]: [userdebug]
+[ro.product.build.version.incremental]: [12077443]
+[ro.product.build.version.release]: [14]
+[ro.product.build.version.release_or_codename]: [14]
+[ro.product.build.version.sdk]: [34]
+[ro.product.cpu.abi]: [x86_64]
+[ro.product.cpu.abilist]: [x86_64,arm64-v8a]
+[ro.product.cpu.abilist32]: []
+[ro.product.cpu.abilist64]: [x86_64,arm64-v8a]
+[ro.product.cpu.pagesize.max]: [65536]
+[ro.product.device]: [emu64xa]
+[ro.product.first_api_level]: [34]
+[ro.product.locale]: [en-US]
+[ro.product.manufacturer]: [Google]
+[ro.product.model]: [sdk_gphone64_x86_64]
+[ro.product.name]: [sdk_gphone64_x86_64]
+[ro.product.odm.brand]: [google]
+[ro.product.odm.device]: [emu64xa]
+[ro.product.odm.manufacturer]: [Google]
+[ro.product.odm.model]: [sdk_gphone64_x86_64]
+[ro.product.odm.name]: [sdk_gphone64_x86_64]
+[ro.product.product.brand]: [google]
+[ro.product.product.device]: [emu64xa]
+[ro.product.product.manufacturer]: [Google]
+[ro.product.product.model]: [sdk_gphone64_x86_64]
+[ro.product.product.name]: [sdk_gphone64_x86_64]
+[ro.product.system.brand]: [google]
+[ro.product.system.device]: [generic]
+[ro.product.system.manufacturer]: [Google]
+[ro.product.system.model]: [mainline]
+[ro.product.system.name]: [mainline]
+[ro.product.system_dlkm.brand]: [google]
+[ro.product.system_dlkm.device]: [emu64xa]
+[ro.product.system_dlkm.manufacturer]: [Google]
+[ro.product.system_dlkm.model]: [sdk_gphone64_x86_64]
+[ro.product.system_dlkm.name]: [sdk_gphone64_x86_64]
+[ro.product.system_ext.brand]: [google]
+[ro.product.system_ext.device]: [emu64xa]
+[ro.product.system_ext.manufacturer]: [Google]
+[ro.product.system_ext.model]: [sdk_gphone64_x86_64]
+[ro.product.system_ext.name]: [sdk_gphone64_x86_64]
+[ro.product.vendor.brand]: [google]
+[ro.product.vendor.device]: [emu64xa]
+[ro.product.vendor.manufacturer]: [Google]
+[ro.product.vendor.model]: [sdk_gphone64_x86_64]
+[ro.product.vendor.name]: [sdk_gphone64_x86_64]
+[ro.product.vendor_dlkm.brand]: [google]
+[ro.product.vendor_dlkm.device]: [emu64xa]
+[ro.product.vendor_dlkm.manufacturer]: [Google]
+[ro.product.vendor_dlkm.model]: [sdk_gphone64_x86_64]
+[ro.product.vendor_dlkm.name]: [sdk_gphone64_x86_64]
+[ro.product.vndk.version]: [34]
+[ro.property_service.version]: [2]
+[ro.revision]: [0]
+[ro.setupwizard.mode]: [DISABLED]
+[ro.soc.manufacturer]: [AOSP]
+[ro.soc.model]: [ranchu]
+[ro.surface_flinger.has_HDR_display]: [false]
+[ro.surface_flinger.has_wide_color_display]: [false]
+[ro.surface_flinger.protected_contents]: [false]
+[ro.surface_flinger.supports_background_blur]: [1]
+[ro.surface_flinger.use_color_management]: [false]
+[ro.system.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.system.build.date.utc]: [1720722121]
+[ro.system.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.system.build.id]: [UE1A.230829.050]
+[ro.system.build.tags]: [dev-keys]
+[ro.system.build.type]: [userdebug]
+[ro.system.build.version.incremental]: [12077443]
+[ro.system.build.version.release]: [14]
+[ro.system.build.version.release_or_codename]: [14]
+[ro.system.build.version.sdk]: [34]
+[ro.system.product.cpu.abilist]: [x86_64,arm64-v8a]
+[ro.system.product.cpu.abilist32]: []
+[ro.system.product.cpu.abilist64]: [x86_64,arm64-v8a]
+[ro.system_dlkm.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.system_dlkm.build.date.utc]: [1720722121]
+[ro.system_dlkm.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.system_dlkm.build.id]: [UE1A.230829.050]
+[ro.system_dlkm.build.tags]: [dev-keys]
+[ro.system_dlkm.build.type]: [userdebug]
+[ro.system_dlkm.build.version.incremental]: [12077443]
+[ro.system_dlkm.build.version.release]: [14]
+[ro.system_dlkm.build.version.release_or_codename]: [14]
+[ro.system_dlkm.build.version.sdk]: [34]
+[ro.system_ext.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.system_ext.build.date.utc]: [1720722121]
+[ro.system_ext.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.system_ext.build.id]: [UE1A.230829.050]
+[ro.system_ext.build.tags]: [dev-keys]
+[ro.system_ext.build.type]: [userdebug]
+[ro.system_ext.build.version.incremental]: [12077443]
+[ro.system_ext.build.version.release]: [14]
+[ro.system_ext.build.version.release_or_codename]: [14]
+[ro.system_ext.build.version.sdk]: [34]
+[ro.test_harness]: [1]
+[ro.treble.enabled]: [true]
+[ro.vendor.api_level]: [34]
+[ro.vendor.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.vendor.build.date.utc]: [1720722121]
+[ro.vendor.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.vendor.build.id]: [UE1A.230829.050]
+[ro.vendor.build.tags]: [dev-keys]
+[ro.vendor.build.type]: [userdebug]
+[ro.vendor.build.version.incremental]: [12077443]
+[ro.vendor.build.version.release]: [14]
+[ro.vendor.build.version.release_or_codename]: [14]
+[ro.vendor.build.version.sdk]: [34]
+[ro.vendor.product.cpu.abilist]: [x86_64,arm64-v8a]
+[ro.vendor.product.cpu.abilist32]: []
+[ro.vendor.product.cpu.abilist64]: [x86_64,arm64-v8a]
+[ro.vendor_dlkm.build.date]: [Thu Jul 11 18:22:01 UTC 2024]
+[ro.vendor_dlkm.build.date.utc]: [1720722121]
+[ro.vendor_dlkm.build.fingerprint]: [google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys]
+[ro.vendor_dlkm.build.id]: [UE1A.230829.050]
+[ro.vendor_dlkm.build.tags]: [dev-keys]
+[ro.vendor_dlkm.build.type]: [userdebug]
+[ro.vendor_dlkm.build.version.incremental]: [12077443]
+[ro.vendor_dlkm.build.version.release]: [14]
+[ro.vendor_dlkm.build.version.release_or_codename]: [14]
+[ro.vendor_dlkm.build.version.sdk]: [34]
+[ro.vndk.version]: [34]
+[ro.wifi.channels]: []
+[ro.zygote]: [zygote64]
+[ro.zygote.disable_gl_preload]: [1]
+[security.perf_harden]: [1]
+[selinux.restorecon_recursive]: [/data/misc_ce/0]
+[service.sf.present_timestamp]: [0]
+[servicemanager.ready]: [true]
+[setupwizard.feature.deferred_setup_notification]: [false]
+[setupwizard.feature.deferred_setup_suggestion]: [false]
+[sys.boot_completed]: [1]
+[sys.bootstat.first_boot_completed]: [1]
+[sys.fuse.transcode_enabled]: [true]
+[sys.rescue_boot_count]: [1]
+[sys.sysctl.extra_free_kbytes]: [52650]
+[sys.system_server.start_count]: [1]
+[sys.system_server.start_elapsed]: [12418]
+[sys.system_server.start_uptime]: [12418]
+[sys.usb.config]: [adb]
+[sys.usb.configfs]: [0]
+[sys.usb.controller]: [dummy_udc.0]
+[sys.usb.state]: [adb]
+[sys.use_memfd]: [false]
+[sys.user.0.ce_available]: [true]
+[sys.wifitracing.started]: [1]
+[vendor.qemu.sf.fake_camera]: [back]
+[vendor.qemu.timezone]: [Etc/UTC]
+[vendor.qemu.vport.bluetooth]: [/dev/vport7p2]
+[vendor.qemu.vport.modem]: [/dev/vport8p1]
+[vold.has_adoptable]: [1]
+[vold.has_compress]: [0]
+[vold.has_quota]: [1]
+[vold.has_reserved]: [1]
+
+=== Конец отчёта ===
