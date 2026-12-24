@@ -1,0 +1,6 @@
+build/
+out/
+.gradle/
+local.properties
+__pycache__/
+*.p12
